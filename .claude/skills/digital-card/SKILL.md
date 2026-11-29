@@ -9,12 +9,12 @@ Cards are PRIVATE. Never commit them, never put them in this repository, never p
 ## 1. Ask for the details first (never invent them)
 Ask for anything missing before generating. Use AskUserQuestion for the choices, plain questions for the free text.
 
-EVERY card is ONE bilingual digital card (not front and back): English plus ONE second language, Arabic or Malay, shown together on the same card. It is made to be posted on WhatsApp or social status and kept on a phone, and it carries a QR code that saves the contact. Ask which second language (suggest Arabic for Gulf and Middle East contacts, Malay for Malaysia).
+EVERY card is ONE bilingual digital card (not front and back): English plus ONE second language (Arabic, Malay or German), shown together on the same card. It is made to be posted on WhatsApp or social status and kept on a phone, and it carries a QR code that saves the contact. Ask which second language (suggest Arabic for Gulf and Middle East contacts, Malay for Malaysia).
 
 Required:
-- Second language: Arabic or Malay
+- Second language: Arabic, Malay or German
 - Full name; for Arabic also the name written in Arabic (ask, do not transliterate it yourself)
-- Job title in English; plus the title in Arabic (for Arabic) or in Malay (for Malay). Offer a translation and let the user confirm it
+- Job title in English; plus the title in Arabic (--title-ar), Malay (--title-ms) or German (--title-de). Offer a translation and let the user confirm it
 - Role: executive, referral partner, or affiliate partner
 - Mobile number with country code (this is also used for WhatsApp unless another is given)
 - Email address
@@ -33,7 +33,7 @@ Do not ask for anything sensitive (ID numbers, bank details, home address). Use 
 pip install segno      # first time only
 python3 tools/digital_card.py --name "..." --title "..." --role executive|referral|affiliate \
   --phone "+971 ..." --email ... [--city ...] [--whatsapp ...] [--linkedin URL] [--code CODE] \
-  --second ar|ms [--name-ar ... --title-ar ... | --title-ms ...] [--qr contact|website|referral]
+  --second ar|ms|de [--name-ar ... --title-ar ... | --title-ms ... | --title-de ...] [--qr contact|website|referral]
 ```
 Output goes to `~/deepdell-private-cards/<name>/`: `card.png` (1080 x 1920, status/story size, with the QR), `card.html` (mobile card with Save contact, Call, WhatsApp, Email, Website and Share buttons, marked noindex), `contact.vcf`, `qr.png`, `qr.svg`. No print files.
 

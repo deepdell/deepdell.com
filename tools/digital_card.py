@@ -9,7 +9,7 @@ and are never part of deepdell.com. The generator refuses to write inside the re
 
   python3 tools/digital_card.py --name "Full Name" --title "Partnerships Lead" --role referral \
       --phone "+971 50 000 0000" --email name@example.com --second ar --name-ar "..." --title-ar "..."
-  python3 tools/digital_card.py ... --second ms --title-ms "..."
+  python3 tools/digital_card.py ... --second ms --title-ms "..."   or   --second de --title-de "..."
 
 Optional: --city, --whatsapp, --linkedin, --website, --code, --qr contact|website|referral, --out DIR
 Needs: pip install segno ; node + playwright for the PNG.
@@ -20,13 +20,15 @@ import argparse, base64, os, re, subprocess, sys, html, json
 import segno
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROLES = {'executive': {'en': 'Executive', 'ar': 'تنفيذي', 'ms': 'Eksekutif'},
-         'referral': {'en': 'Referral Partner', 'ar': 'شريك إحالة', 'ms': 'Rakan Rujukan'},
-         'affiliate': {'en': 'Affiliate Partner', 'ar': 'شريك تسويق بالعمولة', 'ms': 'Rakan Affiliate'}}
+ROLES = {'executive': {'en': 'Executive', 'ar': 'تنفيذي', 'ms': 'Eksekutif', 'de': 'Führungskraft'},
+         'referral': {'en': 'Referral Partner', 'ar': 'شريك إحالة', 'ms': 'Rakan Rujukan', 'de': 'Empfehlungspartner'},
+         'affiliate': {'en': 'Affiliate Partner', 'ar': 'شريك تسويق بالعمولة', 'ms': 'Rakan Affiliate', 'de': 'Affiliate-Partner'}}
 T = {'en': dict(save='Save contact', call='Call', mail='Email', wa='WhatsApp', web='Website', share='Share', scan='Scan to save my contact', code='Partner code',
                 tag='Deep technology. Clear impact.', hint='Private card'),
      'ms': dict(save='Simpan kenalan', call='Telefon', mail='E-mel', wa='WhatsApp', web='Laman web', share='Kongsi', scan='Imbas untuk simpan kenalan saya', code='Kod rakan kongsi',
                 tag='Teknologi mendalam. Impak jelas.', hint='Kad persendirian'),
+     'de': dict(save='Kontakt speichern', call='Anrufen', mail='E-Mail', wa='WhatsApp', web='Webseite', share='Teilen', scan='Scannen, um meinen Kontakt zu speichern', code='Partnercode',
+                tag='Tiefe Technologie. Klare Wirkung.', hint='Private Karte'),
      'ar': dict(save='حفظ جهة الاتصال', call='اتصال', mail='بريد', wa='واتساب', web='الموقع', share='مشاركة', scan='امسح الرمز لحفظ جهة الاتصال', code='رمز الشريك',
                 tag='تقنية عميقة. أثر واضح.', hint='بطاقة خاصة')}
 
@@ -108,7 +110,7 @@ def card_html(a, qr_uri):
     s = a.second; E, S = T['en'], T[s]
     rtl2 = s == 'ar'
     name2 = a.name_ar if rtl2 else ''
-    title2 = a.title_ar if rtl2 else a.title_ms
+    title2 = a.title_ar if rtl2 else (a.title_de if s == 'de' else a.title_ms)
     lab = lambda k: '%s · %s' % (E[k], S[k])
     rows = []
     if a.phone: rows.append((lab('call'), a.phone))
@@ -169,8 +171,8 @@ def main():
     ap.add_argument('--name', required=True); ap.add_argument('--title', required=True)
     ap.add_argument('--role', choices=list(ROLES), required=True)
     ap.add_argument('--phone', required=True); ap.add_argument('--email', required=True)
-    ap.add_argument('--second', choices=['ar', 'ms'], required=True, help='second language next to English: Arabic or Malay')
-    ap.add_argument('--name-ar', default=''); ap.add_argument('--title-ar', default=''); ap.add_argument('--title-ms', default='')
+    ap.add_argument('--second', choices=['ar', 'ms', 'de'], required=True, help='second language next to English: Arabic, Malay or German')
+    ap.add_argument('--name-ar', default=''); ap.add_argument('--title-ar', default=''); ap.add_argument('--title-ms', default=''); ap.add_argument('--title-de', default='')
     ap.add_argument('--whatsapp', default=''); ap.add_argument('--city', default=''); ap.add_argument('--linkedin', default='')
     ap.add_argument('--website', default='https://deepdell.com'); ap.add_argument('--code', default='')
     ap.add_argument('--qr', choices=['contact', 'website', 'referral'], default='contact')
@@ -178,6 +180,7 @@ def main():
     a = ap.parse_args()
     if a.second == 'ar' and not (a.name_ar and a.title_ar): sys.exit('Arabic needs --name-ar and --title-ar')
     if a.second == 'ms' and not a.title_ms: sys.exit('Malay needs --title-ms')
+    if a.second == 'de' and not a.title_de: sys.exit('German needs --title-de')
     if a.qr == 'referral' and not a.code: sys.exit('--qr referral needs --code')
     if not re.match(r'^\+?[0-9 ()-]{7,20}$', a.phone): sys.exit('phone must include the country code, for example +971 50 000 0000')
     if not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', a.email): sys.exit('email looks invalid')
