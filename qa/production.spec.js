@@ -5,6 +5,7 @@ const PAGES = [
   '/',
   '/services.html',
   '/shopify-plus.html',
+  '/virtual-stores.html',
   '/ai.html',
   '/data.html',
   '/automation.html',

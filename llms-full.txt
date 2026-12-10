@@ -34,6 +34,7 @@ Shopify, Shopify Plus, React, Next.js, Node.js, TypeScript, JavaScript, PHP, Mag
 - https://deepdell.com/
 - https://deepdell.com/services.html
 - https://deepdell.com/shopify-plus.html
+- https://deepdell.com/virtual-stores.html
 - https://deepdell.com/ai.html
 - https://deepdell.com/data.html
 - https://deepdell.com/industries.html

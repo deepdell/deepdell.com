@@ -13,7 +13,7 @@ import csv, html, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'docs', 'translation-review')
-ORDER = ['index', 'pricing', 'services', 'shopify-plus', 'ai', 'data', 'automation', 'support', 'industries', 'contact', 'tools',
+ORDER = ['index', 'pricing', 'services', 'shopify-plus', 'virtual-stores', 'ai', 'data', 'automation', 'support', 'industries', 'contact', 'tools',
          'utm-builder', 'ad-calculator', 'profit-calculator', 'discount-calculator', 'seo-preview', 'qr-generator', 'schema-generator',
          'ai-files-generator', 'agentic-check', 'commerce-calculator', 'game', 'contact-card', 'privacy']
 norm = lambda s: re.sub(r'\s+', ' ', html.unescape(s)).strip()
