@@ -11,6 +11,15 @@ function toolPass() {
 }
 
 const BASE = 'https://deepdell.com';
+
+// Tests that use the tools start already unlocked (as after the one-time email + human check).
+// The audit test is the exception: it checks that the gate appears and blocks visitors without a pass.
+test.beforeEach(async ({ page }, info) => {
+  if (info.title.includes('production audit Worker')) return;
+  await page.addInitScript(pass => {
+    try { localStorage.setItem('dd-tool-pass', JSON.stringify({ token: pass || 'qa', exp: Math.floor(Date.now() / 1000) + 3600 })); } catch (e) { }
+  }, toolPass());
+});
 const PAGES = [
   '/',
   '/services.html',
