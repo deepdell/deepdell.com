@@ -12,8 +12,9 @@ bash qa/predeploy.sh --quick    # same with 6 devices, for iterating
 
 1. **Security and hack-proof check** (`qa/security.py`): secrets, unsafe JavaScript, third-party allow-list, exposed files, forms, Worker origin and rate limits, CI hygiene. Any FAIL blocks the deploy. Run `python3 qa/security.py --live` after deploying.
 2. **Responsive, UI/UX and brand check** (`qa/responsive.js`): phones (including a folded foldable), tablets, laptops, desktop, QHD and 4K TV, portrait and landscape, English and Arabic RTL. Fails on horizontal scroll, header collisions, tiny tap targets, broken images, clipped text, low contrast, unlabeled fields, and brand drift (Manrope + DM Mono fonts, cyan `#24e4f2`, logo).
-3. After the gate passes, look at the screenshots in `qa/out/` for the changed pages and fix anything that looks off.
-4. After deploying, wait for the "DEEPDELL Production QA" workflow to pass and report the result.
+3. **Worker-served pages** (`qa/publisher.test.mjs`, `qa/publisher-viewer.js`): pages the Cloudflare Worker serves are not static files, so step 2 never sees them. This step runs the real Worker code locally and checks the HTML Publisher (upload, sandbox, passwords, delete), the shared page, the password screen and the free-tools gate on phones, tablets, laptops and TV. Any change to `worker/`, `gate.js` or `publisher.js` must pass it.
+4. After the gate passes, look at the screenshots in `qa/out/` and `qa/out/publisher/` for the changed pages, at phone width as well as desktop, and fix anything that looks off.
+5. After deploying, wait for the "DEEPDELL Production QA" workflow to pass and report the result.
 
 Report gate results honestly: list any WARN items and anything not tested. A check cannot prove a site is unhackable; say what was checked.
 

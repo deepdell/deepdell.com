@@ -268,7 +268,7 @@ function notFoundPage() {
 function unlockPage(id, wrong) {
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Password required</title><style>
 body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#011434;color:#fff;font:16px/1.6 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif}
-.box{width:100%;max-width:380px;padding:30px;border:1px solid rgba(137,249,253,.2);border-radius:10px;background:#062247}
+.box{box-sizing:border-box;width:100%;max-width:380px;padding:30px;border:1px solid rgba(137,249,253,.2);border-radius:10px;background:#062247}
 h1{margin:0 0 6px;font-size:22px}p{margin:0 0 18px;color:#9db3ca;font-size:14px}label{display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:#c7d6e4}
 input{box-sizing:border-box;width:100%;min-height:46px;padding:10px 12px;border:1px solid rgba(137,249,253,.3);border-radius:6px;background:#041226;color:#fff;font:inherit}
 input:focus{outline:2px solid #24e4f2;outline-offset:2px}button{margin-top:14px;width:100%;min-height:46px;border:0;border-radius:6px;background:#24e4f2;color:#011434;font:700 15px Manrope,system-ui,sans-serif;cursor:pointer}
@@ -288,12 +288,6 @@ async function pageMeta(env, id) {
   return metadata;
 }
 const unlocked = (request, id, meta) => !meta.p || sameText(cookieValue(request, 'dd_' + id), meta.p.k);
-async function viewer(request, env, id, origin) {
-  const meta = await pageMeta(env, id);
-  if (!meta) return notFoundPage();
-  if (!unlocked(request, id, meta)) return unlockPage(id, false);
-  return viewerPage(id, origin, !!meta.p);
-}
 async function unlock(request, env, id) {
   const meta = await pageMeta(env, id);
   if (!meta) return notFoundPage();
@@ -308,29 +302,38 @@ async function unlock(request, env, id) {
   return new Response(null, { status: 303, headers: { ...PAGE_HEADERS, Location: `/p/${id}`, 'Cache-Control': 'no-store',
     'Set-Cookie': `dd_${id}=${meta.p.k}; Path=/p/${id}; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax` } });
 }
-function viewerPage(id, origin, locked) {
+// The uploaded page is served as the top-level document, exactly as its author wrote it, so its own
+// viewport and responsive CSS work on every device (an iframe wrapper broke layouts on iPhone Safari).
+// A small notice bar is placed at the top of <body> inside a declarative shadow root, so the page's own
+// CSS cannot restyle it. The page still runs in the CSP sandbox described above.
+function noticeBar(id, origin) {
   const report = `mailto:${REPORT_EMAIL}?subject=${encodeURIComponent('Report a published page: ' + id)}&body=${encodeURIComponent('Page: ' + origin + '/p/' + id + '\n\nWhat is wrong with this page?\n')}`;
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Shared page</title><style>
-html,body{margin:0;height:100%;background:#fff}body{display:flex;flex-direction:column;font:12px/1.4 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif}
-.dd-bar{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:7px 14px;background:#011434;color:#9db3ca;border-bottom:1px solid rgba(36,228,242,.35)}
-.dd-bar b{color:#fff;font-weight:700;letter-spacing:.02em}.dd-bar a{color:#24e4f2;text-decoration:none;padding:4px 0}.dd-bar a:hover{text-decoration:underline}.dd-sp{flex:1 1 auto}
-iframe{flex:1 1 auto;width:100%;border:0;display:block}</style></head><body>
-<div class="dd-bar" role="banner"><b>DEEPDELL HTML Publisher</b><span>User-uploaded page. Not created or checked by DEEPDELL.</span><span class="dd-sp"></span><a href="${report}">Report this page</a><a href="https://deepdell.com/html-publisher.html" target="_blank" rel="noopener">Publish your own</a></div>
-<iframe src="/p/${id}/raw" title="Shared page" sandbox="allow-scripts allow-popups allow-modals allow-downloads" referrerpolicy="no-referrer"></iframe>
-</body></html>`;
-  return new Response(html, { status: 200, headers: { ...PAGE_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': locked ? 'private, no-store' : 'public, max-age=300',
-    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" } });
+  return `<dd-publisher-notice role="note" style="display:block"><template shadowrootmode="open"><style>
+:host{all:initial;display:block!important;position:relative!important;z-index:2147483647!important}
+.b{box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;width:100%;padding:6px 12px;background:#011434;border-bottom:1px solid rgba(36,228,242,.4);color:#9db3ca;font:12px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:start}
+b{color:#fff;font-weight:700}a{color:#24e4f2;text-decoration:none;padding:4px 0}a:hover{text-decoration:underline}.s{flex:1 1 auto}
+@media(max-width:520px){.b{font-size:11px;padding:5px 10px;gap:0 10px}.t{display:none}}@media(max-width:360px){.o{display:none}}
+</style><div class="b"><b>DEEPDELL HTML Publisher</b><span class="t">User-uploaded page, not checked by DEEPDELL.</span><span class="s"></span><a href="${report}">Report</a><a class="o" href="https://deepdell.com/html-publisher.html" target="_blank" rel="noopener">Publish your own</a></div></template></dd-publisher-notice>`;
 }
-async function rawPage(request, env, id) {
+function withNotice(html, bar) {
+  const body = html.match(/<body\b[^>]*>/i);
+  if (body) return html.slice(0, body.index + body[0].length) + bar + html.slice(body.index + body[0].length);
+  const head = html.match(/<\/head\s*>/i);
+  if (head) return html.slice(0, head.index + head[0].length) + bar + html.slice(head.index + head[0].length);
+  const lead = html.match(/^\s*(<!doctype[^>]*>)?\s*(<html\b[^>]*>)?/i);
+  const at = lead ? lead[0].length : 0;
+  return html.slice(0, at) + bar + html.slice(at);
+}
+async function servePage(request, env, id, origin) {
   if (!env.PAGES) return notFoundPage();
   const { value, metadata } = await env.PAGES.getWithMetadata('p:' + id, { type: 'text' });
   if (value === null || (metadata && metadata.e && metadata.e < Date.now())) return notFoundPage();
-  if (metadata && metadata.p && !unlocked(request, id, metadata)) return new Response('<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Locked</title><p style="font-family:system-ui,sans-serif;padding:20px">This page is password protected. <a href="/p/' + id + '" target="_top">Enter the password</a>.</p>',
-    { status: 403, headers: { ...PAGE_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" } });
-  return new Response(value, { status: 200, headers: { ...PAGE_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': metadata && metadata.p ? 'private, no-store' : 'private, max-age=60',
-    // Sandbox without allow-same-origin gives the page an opaque origin. connect-src and form-action
-    // stop it sending data anywhere; frame-ancestors keeps it inside the viewer on this host.
-    'Content-Security-Policy': "sandbox allow-scripts allow-popups allow-modals allow-downloads; default-src * data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'self'" } });
+  const locked = !!(metadata && metadata.p);
+  if (locked && !unlocked(request, id, metadata)) return unlockPage(id, false);
+  return new Response(withNotice(value, noticeBar(id, origin)), { status: 200, headers: { ...PAGE_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': locked ? 'private, no-store' : 'private, max-age=60',
+    // Sandbox without allow-same-origin gives the page an opaque origin (no cookies or storage).
+    // connect-src and form-action stop it sending data anywhere; frame-ancestors stops other sites framing it.
+    'Content-Security-Policy': "sandbox allow-scripts allow-popups allow-modals allow-downloads; default-src * data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'" } });
 }
 
 /* ───────── Free-tools access gate ─────────
@@ -395,7 +398,8 @@ export default { async fetch(request,env){
     if(!PAGE_ID.test(pageMatch[1]))return notFoundPage();
     if(request.method==='POST'&&!pageMatch[2])return unlock(request,env,pageMatch[1]);
     if(request.method!=='GET'&&request.method!=='HEAD')return new Response('Method not allowed.',{status:405});
-    return pageMatch[2]?rawPage(request,env,pageMatch[1]):viewer(request,env,pageMatch[1],url.origin);
+    if(pageMatch[2])return new Response(null,{status:301,headers:{Location:`/p/${pageMatch[1]}`,'Cache-Control':'no-store'}});
+    return servePage(request,env,pageMatch[1],url.origin);
   }
   if(url.pathname==='/api/tool-access'){
     if(request.method!=='POST')return fail('Method not allowed.',405,request);
