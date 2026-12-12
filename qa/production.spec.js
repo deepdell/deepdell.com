@@ -1,4 +1,14 @@
 import { test, expect } from '@playwright/test';
+import crypto from 'node:crypto';
+
+// While the free-tools gate is on, server tools need a signed pass. Sign one like the Worker does.
+function toolPass() {
+  const secret = process.env.TURNSTILE_SECRET_KEY || '';
+  if (!secret) return '';
+  const exp = Math.floor(Date.now() / 1000) + 600;
+  const key = crypto.createHash('sha256').update(secret + ':tool-pass').digest();
+  return exp + '.' + crypto.createHmac('sha256', key).update('tool-pass:' + exp).digest('base64url');
+}
 
 const BASE = 'https://deepdell.com';
 const PAGES = [
@@ -107,17 +117,25 @@ test('mobile navigation opens and closes', async ({ browser }) => {
 
 test('Agentic Check reaches and executes the production audit Worker', async ({ page }) => {
   await page.goto(BASE + '/agentic-check.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
-  const result = await page.evaluate(async () => {
+  const result = await page.evaluate(async pass => {
     const api = 'https://deepdell-contact.deepdell-api.workers.dev';
     const config = await fetch(api + '/api/config').then(r => r.json());
-    const auditResponse = await fetch(api + '/api/audit', {
+    const post = h => fetch(api + '/api/audit', {
       method: 'POST',
-      headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+      headers: {'Content-Type': 'application/json', 'Accept': 'application/json', ...h},
       body: JSON.stringify({url: 'https://deepdell.com'})
-    });
-    const audit = await auditResponse.json();
-    return {config, audit};
-  });
+    }).then(async r => ({status: r.status, body: await r.json()}));
+    const blocked = config.gateAvailable ? await post({}) : null;
+    const audit = (await post(pass ? {'X-Tool-Pass': pass} : {})).body;
+    return {config, audit, blocked};
+  }, toolPass());
+  if (result.config.gateAvailable) {
+    // The gate must refuse visitors without a pass, and the page must show the unlock box.
+    expect(result.blocked.status).toBe(401);
+    expect(result.blocked.body.code).toBe('gate');
+    await expect(page.locator('[data-gate]')).toBeVisible({ timeout: 15000 });
+    expect(process.env.TURNSTILE_SECRET_KEY, 'TURNSTILE_SECRET_KEY is needed to test the audit behind the gate').toBeTruthy();
+  }
   expect(result.config.ok).toBe(true);
   expect(result.config.auditAvailable).toBe(true);
   expect(result.config.formProvider).toBe('web3forms');
@@ -131,14 +149,14 @@ test('Agentic Check reaches and executes the production audit Worker', async ({ 
 
 test('Agentic audit returns discovery results when a public homepage blocks server-side fetching', async ({ page }) => {
   await page.goto(BASE + '/agentic-check.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
-  const audit = await page.evaluate(async () => {
+  const audit = await page.evaluate(async pass => {
     const response = await fetch('https://deepdell-contact.deepdell-api.workers.dev/api/audit', {
       method: 'POST',
-      headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+      headers: {'Content-Type': 'application/json', 'Accept': 'application/json', ...(pass ? {'X-Tool-Pass': pass} : {})},
       body: JSON.stringify({url: 'https://www.daraz.pk/'})
     });
     return response.json();
-  });
+  }, toolPass());
   expect(audit.ok).toBe(true);
   expect(audit.results).toHaveLength(25);
   expect(audit.homepage).toBeTruthy();

@@ -27,4 +27,7 @@ jobs:
           npm install --no-save @playwright/test@1.64.1
           npx playwright install chromium --with-deps
       - name: Run production browser QA
+        env:
+          # Lets the tests sign a free-tools pass, the same way the Worker does, while the gate is on.
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
         run: npx playwright test qa/production.spec.js --workers=1
