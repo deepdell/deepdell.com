@@ -22,3 +22,14 @@ simple = { limit = 6, period = 60 }
 name = "CONTACT_LIMITER"
 namespace_id = "1002"
 simple = { limit = 10, period = 60 }
+
+[[ratelimits]]
+name = "PUBLISH_LIMITER"
+namespace_id = "1003"
+simple = { limit = 5, period = 60 }
+
+# HTML Publisher storage. Pages expire on their own (KV expirationTtl).
+# The deploy workflow creates the "deepdell-html-pages" namespace if needed and fills in this id.
+[[kv_namespaces]]
+binding = "PAGES"
+id = "__PAGES_KV_ID__"

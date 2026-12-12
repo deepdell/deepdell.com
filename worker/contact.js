@@ -25,14 +25,14 @@ function response(body, status = 200, request) {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Access-Control-Allow-Origin': requestOrigin(request || new Request('https://deepdell.com')),
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Accept',
+      'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Accept, X-Expiry-Days, X-Delete-Token',
       'Vary': 'Origin',
       'Cache-Control': 'no-store'
     }
   });
 }
-function fail(message, status, request) { return response({ error: message }, status, request); }
+function fail(message, status, request, code) { return response(code ? { error: message, code } : { error: message }, status, request); }
 
 function isIPv4(host) { return /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host); }
 function isPrivateIPv4(host) {
@@ -156,12 +156,136 @@ async function audit(request,body,env){
   return response({ok:true,base:u.href.replace(/\/$/,''),mode:'server',homepage:{available:home.ok&&!!home.text,status:home.status,finalUrl:home.finalUrl,title:titleText,description:desc,canonical:canonicalRaw,canonicalPass:canonical,lang,og,structuredData:schema,h1,headings,links,textLength:bodyText.length,error:home.error||''},results,categories},200,request);
 }
 
+
+/* ───────── HTML Publisher ─────────
+   Anyone on deepdell.com can publish one self-contained HTML file (max 2 MB) for 1, 7 or 30 days.
+   Pages live in Workers KV and expire automatically. Each page gets a random 128-bit address that is
+   never listed or linked, and is served with noindex headers. The page itself runs in a CSP sandbox:
+   an opaque origin with no cookies or storage, no form submission and no network requests (fetch,
+   XHR, WebSocket, beacons). Password fields are refused at upload to discourage phishing. */
+const PUBLISH_MAX_BYTES = 2 * 1024 * 1024;
+const PUBLISH_DAYS = new Set([1, 7, 30]);
+const PAGE_ID = /^[A-Za-z0-9_-]{22}$/;
+const REPORT_EMAIL = 'bonjour.deepdell@gmail.com';
+
+const b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const randomToken = (n) => b64url(crypto.getRandomValues(new Uint8Array(n)));
+async function sha256(text) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function sameText(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let diff = 0; for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+async function readCapped(request, max) {
+  const reader = request.body && request.body.getReader();
+  if (!reader) return new Uint8Array(0);
+  const parts = []; let size = 0;
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) { try { await reader.cancel(); } catch {} return null; }
+    parts.push(value);
+  }
+  const out = new Uint8Array(size); let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.byteLength; }
+  return out;
+}
+
+async function publish(request, env) {
+  if (!originAllowed(request)) return fail('Origin not allowed.', 403, request, 'origin');
+  if (!env.PAGES) return fail('Publishing is not configured.', 503, request, 'unavailable');
+  if (await limited(request, env, 'PUBLISH_LIMITER', 'publish', 5)) return fail('Too many uploads. Please wait a minute and try again.', 429, request, 'rate');
+  const days = Number(request.headers.get('X-Expiry-Days') || 7);
+  if (!PUBLISH_DAYS.has(days)) return fail('Choose 1, 7 or 30 days.', 400, request, 'expiry');
+  const length = Number(request.headers.get('Content-Length') || 0);
+  if (length > PUBLISH_MAX_BYTES) return fail('The file is larger than 2 MB.', 413, request, 'too_large');
+  const bytes = await readCapped(request, PUBLISH_MAX_BYTES);
+  if (bytes === null) return fail('The file is larger than 2 MB.', 413, request, 'too_large');
+  let html;
+  try { html = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return fail('The file must be a UTF-8 HTML text file.', 415, request, 'not_text'); }
+  if (!html.trim()) return fail('The file is empty.', 400, request, 'empty');
+  if (html.includes('\u0000') || !/<[a-z!][^>]*>/i.test(html)) return fail('The file must be an HTML page.', 415, request, 'not_text');
+  if (/<input\b[^>]*\btype\s*=\s*["']?password/i.test(html)) return fail('Pages with password fields cannot be published.', 400, request, 'password');
+  const id = randomToken(16);
+  const deleteToken = randomToken(24);
+  const expires = Date.now() + days * 86400000;
+  await env.PAGES.put('p:' + id, html, { expirationTtl: days * 86400, metadata: { e: expires, h: await sha256(deleteToken), s: bytes.byteLength } });
+  const base = new URL(request.url).origin;
+  return response({ ok: true, id, url: `${base}/p/${id}`, expires: new Date(expires).toISOString(), deleteToken, bytes: bytes.byteLength }, 200, request);
+}
+
+async function unpublish(request, env, id) {
+  if (!originAllowed(request)) return fail('Origin not allowed.', 403, request, 'origin');
+  if (!env.PAGES) return fail('Publishing is not configured.', 503, request, 'unavailable');
+  if (await limited(request, env, 'PUBLISH_LIMITER', 'publish', 5)) return fail('Too many requests. Please wait a minute and try again.', 429, request, 'rate');
+  if (!PAGE_ID.test(id)) return fail('Page not found.', 404, request, 'not_found');
+  const token = request.headers.get('X-Delete-Token') || '';
+  const { metadata } = await env.PAGES.getWithMetadata('p:' + id, { type: 'stream' });
+  if (!metadata) return response({ ok: true, deleted: true }, 200, request);
+  if (!sameText(await sha256(token), metadata.h)) return fail('This delete link is not valid.', 403, request, 'token');
+  await env.PAGES.delete('p:' + id);
+  return response({ ok: true, deleted: true }, 200, request);
+}
+
+const PAGE_HEADERS = {
+  'X-Robots-Tag': 'noindex, nofollow, noarchive, nosnippet, noimageindex',
+  'Referrer-Policy': 'no-referrer',
+  'X-Content-Type-Options': 'nosniff',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=()'
+};
+function notFoundPage() {
+  return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Page not available</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#011434;color:#fff;font:16px/1.6 Manrope,system-ui,sans-serif;text-align:center;padding:24px}a{color:#24e4f2}</style></head><body><div><h1>This page is not available</h1><p>It may have expired or been deleted by the person who published it.</p><p><a href="https://deepdell.com/html-publisher.html" target="_top" rel="noopener">Publish your own HTML page</a></p></div></body></html>',
+    { status: 404, headers: { ...PAGE_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" } });
+}
+function viewerPage(id, origin) {
+  const report = `mailto:${REPORT_EMAIL}?subject=${encodeURIComponent('Report a published page: ' + id)}&body=${encodeURIComponent('Page: ' + origin + '/p/' + id + '\n\nWhat is wrong with this page?\n')}`;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Shared page</title><style>
+html,body{margin:0;height:100%;background:#fff}body{display:flex;flex-direction:column;font:12px/1.4 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif}
+.dd-bar{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:7px 14px;background:#011434;color:#9db3ca;border-bottom:1px solid rgba(36,228,242,.35)}
+.dd-bar b{color:#fff;font-weight:700;letter-spacing:.02em}.dd-bar a{color:#24e4f2;text-decoration:none;padding:4px 0}.dd-bar a:hover{text-decoration:underline}.dd-sp{flex:1 1 auto}
+iframe{flex:1 1 auto;width:100%;border:0;display:block}</style></head><body>
+<div class="dd-bar" role="banner"><b>DEEPDELL HTML Publisher</b><span>User-uploaded page. Not created or checked by DEEPDELL.</span><span class="dd-sp"></span><a href="${report}">Report this page</a><a href="https://deepdell.com/html-publisher.html" target="_blank" rel="noopener">Publish your own</a></div>
+<iframe src="/p/${id}/raw" title="Shared page" sandbox="allow-scripts allow-popups allow-modals allow-downloads" referrerpolicy="no-referrer"></iframe>
+</body></html>`;
+  return new Response(html, { status: 200, headers: { ...PAGE_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300',
+    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" } });
+}
+async function rawPage(env, id) {
+  if (!env.PAGES) return notFoundPage();
+  const { value, metadata } = await env.PAGES.getWithMetadata('p:' + id, { type: 'text' });
+  if (value === null || (metadata && metadata.e && metadata.e < Date.now())) return notFoundPage();
+  return new Response(value, { status: 200, headers: { ...PAGE_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, max-age=60',
+    // Sandbox without allow-same-origin gives the page an opaque origin. connect-src and form-action
+    // stop it sending data anywhere; frame-ancestors keeps it inside the viewer on this host.
+    'Content-Security-Policy': "sandbox allow-scripts allow-popups allow-modals allow-downloads; default-src * data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'self'" } });
+}
+
 export default { async fetch(request,env){
   const url=new URL(request.url);
   if(request.method==='OPTIONS')return response({ok:true},200,request);
+  const pageMatch=url.pathname.match(/^\/p\/([^/]+)(\/raw)?\/?$/);
+  if(pageMatch){
+    if(request.method!=='GET'&&request.method!=='HEAD')return new Response('Method not allowed.',{status:405});
+    if(!PAGE_ID.test(pageMatch[1]))return notFoundPage();
+    return pageMatch[2]?rawPage(env,pageMatch[1]):viewerPage(pageMatch[1],url.origin);
+  }
+  if(url.pathname==='/api/publish'){
+    if(request.method!=='POST')return fail('Method not allowed.',405,request);
+    return publish(request,env);
+  }
+  const delMatch=url.pathname.match(/^\/api\/publish\/([^/]+)$/);
+  if(delMatch){
+    if(request.method!=='DELETE')return fail('Method not allowed.',405,request);
+    return unpublish(request,env,delMatch[1]);
+  }
   if(url.pathname==='/api/config'){
     if(!originAllowed(request))return fail('Origin not allowed.',403,request);
-    return response({ok:true,auditAvailable:true,formProvider:'web3forms',contactAvailable:!!env.WEB3FORMS_ACCESS_KEY,web3formsAccessKey:env.WEB3FORMS_ACCESS_KEY||''},200,request);
+    return response({ok:true,auditAvailable:true,publishAvailable:!!env.PAGES,formProvider:'web3forms',contactAvailable:!!env.WEB3FORMS_ACCESS_KEY,web3formsAccessKey:env.WEB3FORMS_ACCESS_KEY||''},200,request);
   }
   if(url.pathname==='/api/audit'){
     if(request.method==='POST'){

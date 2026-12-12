@@ -267,6 +267,72 @@ def arcade():
             'Play Cart Dash, a quick browser arcade game. Catch orders, dodge refunds and bugs, keep a daily streak and share your score. Free, no sign-up.', 'Cart Dash', main, 'Cart Dash',
             '<script src="arcade.js?v=%s"></script>' % VER)
 
+
+# ───────────────────────── HTML publisher ─────────────────────────
+PUBLISH_CSS = """<style>
+.pb-drop{display:grid;gap:8px;justify-items:center;text-align:center;margin-bottom:16px;padding:28px 18px;border:1px dashed rgba(137,249,253,.4);border-radius:8px;background:#041226;color:#c7d6e4;cursor:pointer;transition:border-color .2s,background .2s}
+.pb-drop:hover,.pb-drop.is-over{border-color:#24e4f2;background:rgba(36,228,242,.06)}
+.pb-drop:focus-within{outline:2px solid #24e4f2;outline-offset:3px}
+.pb-drop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.pb-drop strong{font-size:16px;color:#fff}.pb-drop small{color:#7189a4;font-size:12px}
+.pb-file{margin:0 0 14px;color:#24e4f2;font:13px/1.5 'DM Mono',ui-monospace,monospace;word-break:break-all}
+.pb-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.pb-link{display:block;font:13px/1.6 'DM Mono',ui-monospace,monospace;color:#24e4f2;word-break:break-all}
+.pb-meta{margin:10px 0 0;color:#9db3ca;font-size:13px}
+.pb-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.pb-list li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 14px;border:1px solid rgba(137,249,253,.16);border-radius:6px;background:#041226;font-size:13px;color:#c7d6e4}
+.pb-list .pb-name{flex:1 1 180px;min-width:0;word-break:break-all;color:#fff}
+.pb-list a,.pb-list button{min-height:40px}.pb-list a{display:inline-flex;align-items:center}
+.pb-rules{margin:0;padding-left:18px;color:#9db3ca;font-size:13px;line-height:1.9}
+</style>"""
+
+
+def publisher():
+    left = ('<h3 class="tl-title">Upload your page</h3>'
+            '<label class="pb-drop" data-drop><input type="file" name="file" accept=".html,.htm,text/html" required>'
+            '<strong>Choose an HTML file</strong><span>or drag and drop it here</span><small>One .html file, up to 2 MB</small></label>'
+            '<p class="pb-file" data-out="file" hidden></p>'
+            + select('days', 'Keep it online for', (('7', '7 days'), ('1', '1 day'), ('30', '30 days')))
+            + check('agree', 'I own this content or have permission to share it, and it contains no phishing, malware or illegal material.')
+            + '<p class="tl-msg" data-msg="type" hidden>Please choose a file that ends in .html or .htm.</p>'
+            '<p class="tl-msg" data-msg="too_large" hidden>This file is larger than 2 MB. Make it smaller and try again.</p>'
+            '<p class="tl-msg" data-msg="nofile" hidden>Please choose an HTML file first.</p>'
+            '<p class="tl-msg" data-msg="agree" hidden>Please tick the box to confirm you can share this content.</p>'
+            '<p class="tl-msg" data-msg="empty" hidden>This file is empty.</p>'
+            '<p class="tl-msg" data-msg="not_text" hidden>This does not look like an HTML page. Upload a text .html file saved as UTF-8.</p>'
+            '<p class="tl-msg" data-msg="password" hidden>Pages with password fields cannot be published, to protect visitors from phishing.</p>'
+            '<p class="tl-msg" data-msg="rate" hidden>Too many uploads. Please wait a minute and try again.</p>'
+            '<p class="tl-msg" data-msg="error" hidden>We could not publish your page. Please try again in a moment.</p>'
+            '<button class="btn primary" type="submit" data-publish><span class="b1">Publish page</span><span class="b2" hidden>Publishing…</span></button>'
+            '<p class="tl-note">Your page gets a long random link. It is not listed anywhere and search engines are told not to index it, but anyone who has the link can open it.</p>')
+    right = ('<h3 class="tl-title">Your link</h3>'
+             '<div class="tl-out is-empty" data-state="empty"><p class="tl-empty">Publish a page to get a private link you can share.</p></div>'
+             '<div data-state="ready" hidden><div class="tl-out"><a class="pb-link" data-out="link" href="#" target="_blank" rel="noopener noreferrer"></a>'
+             '<p class="pb-meta">Online until <b data-out="expires"></b></p></div>'
+             '<div class="pb-actions"><button class="btn primary" type="button" data-copy><span class="b1">Copy link</span><span class="b2" hidden>Copied</span></button>'
+             '<a class="btn ghost" data-out="open" href="#" target="_blank" rel="noopener noreferrer">Open page</a></div>'
+             '<p class="tl-note">Save the link now. You can delete the page early from this browser below.</p></div>'
+             '<h3 class="tl-title tl-gap">Your pages in this browser</h3>'
+             '<p class="tl-empty" data-state="none">Pages you publish from this browser appear here until they expire.</p>'
+             '<ul class="pb-list" data-list></ul>'
+             '<template data-row><li><span class="pb-name"></span><span class="pb-exp"></span>'
+             '<a class="text-link" href="#" target="_blank" rel="noopener noreferrer">Open</a>'
+             '<button class="btn ghost" type="button" data-del><span class="b1">Delete</span><span class="b2" hidden>Tap again to delete</span></button></li></template>'
+             '<p class="tl-msg" data-msg="delete" hidden>We could not delete that page. Please try again.</p>'
+             '<h3 class="tl-title tl-gap">Good to know</h3><ul class="pb-rules">'
+             '<li>Upload one self-contained HTML file. Put CSS and JavaScript inside it, and use full https:// links or data URIs for images.</li>'
+             '<li>Scripts run in a safe sandbox. Forms cannot send data and the page cannot make network requests.</li>'
+             '<li>Pages are deleted automatically when they expire.</li>'
+             '<li>Every page shows a small bar saying it was uploaded by a user, with a link to report it.</li></ul>')
+    main = '<main>' + hero('HTML Publisher', 'Publish an HTML page', 'with a private link.', 'Upload one HTML file and get a random, unlisted link to share for 1, 7 or 30 days. Free, no sign-up.') \
+        + '<section class="section-pad"><div class="tool" data-publisher><div class="tool-grid"><form class="tool-card" novalidate autocomplete="off">' + left + '</form><div class="tool-card tool-result">' + right + '</div></div></div>' + cta() + '</section></main>'
+    page_js('html-publisher', 'HTML Publisher: Share an HTML Page with a Private Link | DEEPDELL',
+            'Upload an HTML file and get a private, unlisted link to share for 1, 7 or 30 days. Up to 2 MB, sandboxed and not indexed. Free, no sign-up.',
+            'HTML Publisher', main, 'HTML Publisher', '<script src="publisher.js?v=%s"></script>' % VER)
+    fp = os.path.join(ROOT, 'html-publisher.html')
+    t = open(fp, encoding='utf-8').read()
+    open(fp, 'w', encoding='utf-8').write(t.replace('</head>', PUBLISH_CSS + '</head>', 1))
+
 # ───────────────────────── hub ─────────────────────────
 TOOLS_MKT = [('M01 / TRACKING', 'UTM Link Builder', 'Add campaign tracking to any link so analytics shows exactly where each visitor came from.', 'utm-builder.html'),
              ('M02 / ADVERTISING', 'Ad Performance Calculator', 'Work out ROAS, cost per order and break-even to see if your ads really make money.', 'ad-calculator.html'),
@@ -279,17 +345,20 @@ TOOLS_SEARCH = [('S01 / SEO', 'SEO & Social Preview', 'See how your page looks o
                 ('S03 / AI SEARCH', 'AI & Search Files Generator', 'Create llms.txt and robots.txt files that help AI assistants and search engines understand your site.', 'ai-files-generator.html'),
                 ('S04 / AI READINESS', 'Agentic Readiness Checker', 'Check whether AI agents and search engines can discover and understand your website.', 'agentic-check.html')]
 
+TOOLS_WEB = [('W01 / PUBLISHING', 'HTML Publisher', 'Upload an HTML file and share it with a private, unlisted link for 1, 7 or 30 days.', 'html-publisher.html')]
+
 TOOLS_PLAY = [('G01 / GAME', 'Cart Dash', 'Catch orders, dodge refunds and bugs, keep a daily streak and share your score.', 'arcade.html')]
 
 
 def hub():
     cards = lambda items: ''.join('<article class="page-card"><span class="card-code">%s</span><h3>%s</h3><p>%s</p><a class="text-link" href="%s">Open tool <span class="cta-arrow" aria-hidden="true"></span></a></article>'
                                   % (e(c), e(t), e(d), h) for c, t, d, h in items)
-    main = ('<main>' + hero('Free Tools', 'Free tools for', 'e-commerce and marketing.', 'Practical calculators and generators you can use right now. No sign-up, no cost, and nothing leaves your browser.')
+    main = ('<main>' + hero('Free Tools', 'Free tools for', 'e-commerce and marketing.', 'Practical calculators, generators and a page publisher you can use right now. No sign-up and no cost.')
             + '<section class="section-pad"><div class="section-kicker">01 / MARKETING TOOLS</div><div class="section-heading"><h2>Plan, track and <span>measure campaigns.</span></h2></div><div class="page-grid">%s</div></section>' % cards(TOOLS_MKT)
             + '<section class="section-pad"><div class="section-kicker">02 / E-COMMERCE TOOLS</div><div class="section-heading"><h2>Price, profit and <span>grow smarter.</span></h2></div><div class="page-grid">%s</div></section>' % cards(TOOLS_ECOM)
             + '<section class="section-pad"><div class="section-kicker">03 / SEARCH & AI TOOLS</div><div class="section-heading"><h2>Be found by search <span>and by AI.</span></h2></div><div class="page-grid g4">%s</div></section>' % cards(TOOLS_SEARCH)
-            + '<section class="section-pad"><div class="section-kicker">04 / TAKE A BREAK</div><div class="section-heading"><h2>A one-minute <span>arcade break.</span></h2></div><div class="page-grid">%s</div></section>' % cards(TOOLS_PLAY)
+            + '<section class="section-pad"><div class="section-kicker">04 / WEB TOOLS</div><div class="section-heading"><h2>Share a page <span>in seconds.</span></h2></div><div class="page-grid">%s</div></section>' % cards(TOOLS_WEB)
+            + '<section class="section-pad"><div class="section-kicker">05 / TAKE A BREAK</div><div class="section-heading"><h2>A one-minute <span>arcade break.</span></h2></div><div class="page-grid">%s</div></section>' % cards(TOOLS_PLAY)
             + '<section class="section-pad"><div class="cta-strip"><div><h2>Need a tool built for your own process?</h2><p>We build custom utilities and dashboards around your exact workflow.</p></div>'
               '<a class="btn primary" href="support.html">See custom utilities <span class="cta-arrow" aria-hidden="true"></span></a></div></section></main>')
     url = SITE + '/tools.html'
@@ -300,5 +369,5 @@ def hub():
 
 
 if __name__ == '__main__':
-    hub(); utm(); ad(); profit(); seo(); discount(); aifiles(); schema(); qr(); arcade()
-    print('tool pages written: hub + 8 tools + arcade')
+    hub(); utm(); ad(); profit(); seo(); discount(); aifiles(); schema(); qr(); arcade(); publisher()
+    print('tool pages written: hub + 8 tools + arcade + publisher')

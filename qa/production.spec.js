@@ -18,6 +18,7 @@ const PAGES = [
   '/seo-preview.html',
   '/discount-calculator.html',
   '/qr-generator.html',
+  '/html-publisher.html',
   '/schema-generator.html',
   '/ai-files-generator.html',
   '/industries.html',
