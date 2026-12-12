@@ -1321,5 +1321,10 @@
  "Share a page": "Bagikan halaman",
  "W01 / PUBLISHING": "W01 / PENERBITAN",
  "Upload an HTML file and share it with a private, unlisted link for 1, 7 or 30 days.": "Unggah file HTML dan bagikan dengan tautan pribadi yang tidak tercantum selama 1, 7, atau 30 hari.",
- "05 / TAKE A BREAK": "05 / ISTIRAHAT SEJENAK"
+ "05 / TAKE A BREAK": "05 / ISTIRAHAT SEJENAK",
+ "Password (optional)": "Kata sandi (opsional)",
+ "Leave empty for an open link. With a password (6 to 64 characters), visitors must enter it to see the page. It cannot be recovered, so keep a copy.": "Biarkan kosong untuk tautan terbuka. Dengan kata sandi (6 hingga 64 karakter), pengunjung harus memasukkannya untuk melihat halaman. Kata sandi tidak dapat dipulihkan, jadi simpan salinannya.",
+ "The password must be 6 to 64 characters, or leave it empty.": "Kata sandi harus 6 hingga 64 karakter, atau biarkan kosong.",
+ "Password protected. Send the password separately from the link.": "Dilindungi kata sandi. Kirim kata sandi terpisah dari tautan.",
+ "Add a password if only certain people should see the page.": "Tambahkan kata sandi jika hanya orang tertentu yang boleh melihat halaman."
 }

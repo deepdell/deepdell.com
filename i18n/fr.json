@@ -1322,5 +1322,10 @@
  "Share a page": "Partagez une page",
  "W01 / PUBLISHING": "W01 / PUBLICATION",
  "Upload an HTML file and share it with a private, unlisted link for 1, 7 or 30 days.": "Importez un fichier HTML et partagez-le avec un lien privé et non répertorié pendant 1, 7 ou 30 jours.",
- "05 / TAKE A BREAK": "05 / FAITES UNE PAUSE"
+ "05 / TAKE A BREAK": "05 / FAITES UNE PAUSE",
+ "Password (optional)": "Mot de passe (facultatif)",
+ "Leave empty for an open link. With a password (6 to 64 characters), visitors must enter it to see the page. It cannot be recovered, so keep a copy.": "Laissez vide pour un lien ouvert. Avec un mot de passe (6 à 64 caractères), les visiteurs doivent le saisir pour voir la page. Il ne peut pas être récupéré : gardez-en une copie.",
+ "The password must be 6 to 64 characters, or leave it empty.": "Le mot de passe doit comporter de 6 à 64 caractères, ou laissez le champ vide.",
+ "Password protected. Send the password separately from the link.": "Protégée par mot de passe. Envoyez le mot de passe séparément du lien.",
+ "Add a password if only certain people should see the page.": "Ajoutez un mot de passe si seules certaines personnes doivent voir la page."
 }

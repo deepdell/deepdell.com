@@ -44,22 +44,25 @@
     const a = $('[data-out="link"]'); a.href = p.url; a.textContent = p.url;
     $('[data-out="open"]').href = p.url;
     $('[data-out="expires"]').textContent = date(p.expires);
+    $('[data-out="locked"]').hidden = !p.locked;
   }
 
   form.addEventListener('submit', async e => {
     e.preventDefault();
     if (!file) { msg('nofile'); return; }
+    const pw = form.elements.pw.value;
+    if (pw && ([...pw].length < 6 || [...pw].length > 64)) { msg('pw_length'); return; }
     if (!form.elements.agree.checked) { msg('agree'); return; }
     msg(null); busy(true);
     try {
       const body = await file.arrayBuffer();
-      const r = await fetch(API + '/api/publish', { method: 'POST', headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Expiry-Days': form.elements.days.value }, body });
+      const r = await fetch(API + '/api/publish', { method: 'POST', headers: Object.assign({ 'Content-Type': 'text/html; charset=utf-8', 'X-Expiry-Days': form.elements.days.value }, pw ? { 'X-Page-Password': encodeURIComponent(pw) } : {}), body });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.ok) { msg($('[data-msg="' + j.code + '"]') ? j.code : 'error'); return; }
-      const rec = { id: j.id, url: j.url, expires: j.expires, token: j.deleteToken, name: file.name };
+      if (!r.ok || !j.ok) { const code = j.code === 'pw_invalid' ? 'pw_length' : j.code; msg(code && $('[data-msg="' + code + '"]') ? code : 'error'); return; }
+      const rec = { id: j.id, url: j.url, expires: j.expires, token: j.deleteToken, name: file.name, locked: !!j.protected };
       store([rec].concat(load()));
       showResult(rec); render();
-      if (typeof window.deepdellEvent === 'function') window.deepdellEvent('html_page_published', { expiry_days: Number(form.elements.days.value) });
+      if (typeof window.deepdellEvent === 'function') window.deepdellEvent('html_page_published', { expiry_days: Number(form.elements.days.value), password_protected: !!pw });
       form.reset(); pick(null);
     } catch (err) { msg('error'); }
     finally { busy(false); }

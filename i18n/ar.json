@@ -1328,5 +1328,10 @@
  "Share a page": "شارك صفحة",
  "W01 / PUBLISHING": "W01 / النشر",
  "Upload an HTML file and share it with a private, unlisted link for 1, 7 or 30 days.": "ارفع ملف HTML وشاركه برابط خاص غير مُدرج لمدة يوم أو 7 أو 30 يومًا.",
- "05 / TAKE A BREAK": "05 / خذ استراحة"
+ "05 / TAKE A BREAK": "05 / خذ استراحة",
+ "Password (optional)": "كلمة المرور (اختيارية)",
+ "Leave empty for an open link. With a password (6 to 64 characters), visitors must enter it to see the page. It cannot be recovered, so keep a copy.": "اتركها فارغة لرابط مفتوح. عند تعيين كلمة مرور (من 6 إلى 64 حرفًا) يجب على الزوار إدخالها لرؤية الصفحة. لا يمكن استعادتها، لذا احتفظ بنسخة منها.",
+ "The password must be 6 to 64 characters, or leave it empty.": "يجب أن تتكون كلمة المرور من 6 إلى 64 حرفًا، أو اترك الحقل فارغًا.",
+ "Password protected. Send the password separately from the link.": "محمية بكلمة مرور. أرسل كلمة المرور بشكل منفصل عن الرابط.",
+ "Add a password if only certain people should see the page.": "أضف كلمة مرور إذا كان يجب أن يرى الصفحة أشخاص محددون فقط."
 }

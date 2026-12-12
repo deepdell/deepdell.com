@@ -293,10 +293,13 @@ def publisher():
             '<strong>Choose an HTML file</strong><span>or drag and drop it here</span><small>One .html file, up to 2 MB</small></label>'
             '<p class="pb-file" data-out="file" hidden></p>'
             + select('days', 'Keep it online for', (('7', '7 days'), ('1', '1 day'), ('30', '30 days')))
+            + '<label class="tl-field"><span class="tl-l">Password (optional)</span><input type="password" name="pw" autocomplete="new-password" minlength="6" maxlength="64" spellcheck="false">'
+              '<small class="tl-h">Leave empty for an open link. With a password (6 to 64 characters), visitors must enter it to see the page. It cannot be recovered, so keep a copy.</small></label>'
             + check('agree', 'I own this content or have permission to share it, and it contains no phishing, malware or illegal material.')
             + '<p class="tl-msg" data-msg="type" hidden>Please choose a file that ends in .html or .htm.</p>'
             '<p class="tl-msg" data-msg="too_large" hidden>This file is larger than 2 MB. Make it smaller and try again.</p>'
             '<p class="tl-msg" data-msg="nofile" hidden>Please choose an HTML file first.</p>'
+            '<p class="tl-msg" data-msg="pw_length" hidden>The password must be 6 to 64 characters, or leave it empty.</p>'
             '<p class="tl-msg" data-msg="agree" hidden>Please tick the box to confirm you can share this content.</p>'
             '<p class="tl-msg" data-msg="empty" hidden>This file is empty.</p>'
             '<p class="tl-msg" data-msg="not_text" hidden>This does not look like an HTML page. Upload a text .html file saved as UTF-8.</p>'
@@ -308,7 +311,7 @@ def publisher():
     right = ('<h3 class="tl-title">Your link</h3>'
              '<div class="tl-out is-empty" data-state="empty"><p class="tl-empty">Publish a page to get a private link you can share.</p></div>'
              '<div data-state="ready" hidden><div class="tl-out"><a class="pb-link" data-out="link" href="#" target="_blank" rel="noopener noreferrer"></a>'
-             '<p class="pb-meta">Online until <b data-out="expires"></b></p></div>'
+             '<p class="pb-meta">Online until <b data-out="expires"></b></p><p class="pb-meta" data-out="locked" hidden>Password protected. Send the password separately from the link.</p></div>'
              '<div class="pb-actions"><button class="btn primary" type="button" data-copy><span class="b1">Copy link</span><span class="b2" hidden>Copied</span></button>'
              '<a class="btn ghost" data-out="open" href="#" target="_blank" rel="noopener noreferrer">Open page</a></div>'
              '<p class="tl-note">Save the link now. You can delete the page early from this browser below.</p></div>'
@@ -323,6 +326,7 @@ def publisher():
              '<li>Upload one self-contained HTML file. Put CSS and JavaScript inside it, and use full https:// links or data URIs for images.</li>'
              '<li>Scripts run in a safe sandbox. Forms cannot send data and the page cannot make network requests.</li>'
              '<li>Pages are deleted automatically when they expire.</li>'
+             '<li>Add a password if only certain people should see the page.</li>'
              '<li>Every page shows a small bar saying it was uploaded by a user, with a link to report it.</li></ul>')
     main = '<main>' + hero('HTML Publisher', 'Publish an HTML page', 'with a private link.', 'Upload one HTML file and get a random, unlisted link to share for 1, 7 or 30 days. Free, no sign-up.') \
         + '<section class="section-pad"><div class="tool" data-publisher><div class="tool-grid"><form class="tool-card" novalidate autocomplete="off">' + left + '</form><div class="tool-card tool-result">' + right + '</div></div></div>' + cta() + '</section></main>'

@@ -26,7 +26,7 @@ function response(body, status = 200, request) {
       'Content-Type': 'application/json; charset=utf-8',
       'Access-Control-Allow-Origin': requestOrigin(request || new Request('https://deepdell.com')),
       'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Accept, X-Expiry-Days, X-Delete-Token',
+      'Access-Control-Allow-Headers': 'Content-Type, Accept, X-Expiry-Days, X-Delete-Token, X-Page-Password',
       'Vary': 'Origin',
       'Cache-Control': 'no-store'
     }
@@ -179,6 +179,17 @@ function sameText(a, b) {
   let diff = 0; for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
+// Page passwords: PBKDF2-SHA256 with a random salt per page. The iteration count is kept modest so the
+// check fits the Workers CPU budget; unlock attempts are rate limited per visitor (UNLOCK_LIMITER).
+async function pwHash(pw, salt) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: 10000 }, key, 256);
+  return b64url(new Uint8Array(bits));
+}
+function cookieValue(request, name) {
+  const m = (request.headers.get('Cookie') || '').match(new RegExp('(?:^|;\\s*)' + name + '=([^;]*)'));
+  return m ? m[1] : '';
+}
 async function readCapped(request, max) {
   const reader = request.body && request.body.getReader();
   if (!reader) return new Uint8Array(0);
@@ -210,12 +221,22 @@ async function publish(request, env) {
   if (!html.trim()) return fail('The file is empty.', 400, request, 'empty');
   if (html.includes('\u0000') || !/<[a-z!][^>]*>/i.test(html)) return fail('The file must be an HTML page.', 415, request, 'not_text');
   if (/<input\b[^>]*\btype\s*=\s*["']?password/i.test(html)) return fail('Pages with password fields cannot be published.', 400, request, 'password');
+  let lock = null;
+  const rawPw = request.headers.get('X-Page-Password');
+  if (rawPw) {
+    let pw; try { pw = decodeURIComponent(rawPw); } catch { return fail('Invalid password.', 400, request, 'pw_invalid'); }
+    if ([...pw].length < 6 || [...pw].length > 64) return fail('The password must be 6 to 64 characters.', 400, request, 'pw_length');
+    const salt = randomToken(16);
+    lock = { s: salt, d: await pwHash(pw, salt), k: randomToken(16) };
+  }
   const id = randomToken(16);
   const deleteToken = randomToken(24);
   const expires = Date.now() + days * 86400000;
-  await env.PAGES.put('p:' + id, html, { expirationTtl: days * 86400, metadata: { e: expires, h: await sha256(deleteToken), s: bytes.byteLength } });
+  const metadata = { e: expires, h: await sha256(deleteToken), s: bytes.byteLength };
+  if (lock) metadata.p = lock;
+  await env.PAGES.put('p:' + id, html, { expirationTtl: days * 86400, metadata });
   const base = new URL(request.url).origin;
-  return response({ ok: true, id, url: `${base}/p/${id}`, expires: new Date(expires).toISOString(), deleteToken, bytes: bytes.byteLength }, 200, request);
+  return response({ ok: true, id, url: `${base}/p/${id}`, expires: new Date(expires).toISOString(), deleteToken, bytes: bytes.byteLength, protected: !!lock }, 200, request);
 }
 
 async function unpublish(request, env, id) {
@@ -242,7 +263,50 @@ function notFoundPage() {
   return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Page not available</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#011434;color:#fff;font:16px/1.6 Manrope,system-ui,sans-serif;text-align:center;padding:24px}a{color:#24e4f2}</style></head><body><div><h1>This page is not available</h1><p>It may have expired or been deleted by the person who published it.</p><p><a href="https://deepdell.com/html-publisher.html" target="_top" rel="noopener">Publish your own HTML page</a></p></div></body></html>',
     { status: 404, headers: { ...PAGE_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" } });
 }
-function viewerPage(id, origin) {
+function unlockPage(id, wrong) {
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Password required</title><style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#011434;color:#fff;font:16px/1.6 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif}
+.box{width:100%;max-width:380px;padding:30px;border:1px solid rgba(137,249,253,.2);border-radius:10px;background:#062247}
+h1{margin:0 0 6px;font-size:22px}p{margin:0 0 18px;color:#9db3ca;font-size:14px}label{display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:#c7d6e4}
+input{box-sizing:border-box;width:100%;min-height:46px;padding:10px 12px;border:1px solid rgba(137,249,253,.3);border-radius:6px;background:#041226;color:#fff;font:inherit}
+input:focus{outline:2px solid #24e4f2;outline-offset:2px}button{margin-top:14px;width:100%;min-height:46px;border:0;border-radius:6px;background:#24e4f2;color:#011434;font:700 15px Manrope,system-ui,sans-serif;cursor:pointer}
+.err{margin:12px 0 0;padding:9px 11px;border:1px solid rgba(255,120,120,.4);border-radius:6px;background:rgba(255,99,99,.1);color:#ffb4b4;font-size:13px}.fine{margin:16px 0 0;font-size:12px;color:#7189a4}
+</style></head><body><form class="box" method="post" action="/p/${id}"><h1>This page is protected</h1><p>Enter the password you were given to open it.</p>
+<label for="pw">Password</label><input id="pw" name="password" type="password" autocomplete="off" required maxlength="64" autofocus>
+${wrong ? '<p class="err" role="alert">That password is not right. Please try again.</p>' : ''}<button type="submit">Open page</button>
+<p class="fine">Shared with DEEPDELL HTML Publisher. User-uploaded content, not checked by DEEPDELL.</p></form></body></html>`;
+  return new Response(html, { status: wrong ? 401 : 200, headers: { ...PAGE_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
+    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" } });
+}
+async function pageMeta(env, id) {
+  if (!env.PAGES) return null;
+  const { value, metadata } = await env.PAGES.getWithMetadata('p:' + id, { type: 'stream' });
+  if (value && typeof value.cancel === 'function') { try { await value.cancel(); } catch {} }
+  if (value === null || !metadata || (metadata.e && metadata.e < Date.now())) return null;
+  return metadata;
+}
+const unlocked = (request, id, meta) => !meta.p || sameText(cookieValue(request, 'dd_' + id), meta.p.k);
+async function viewer(request, env, id, origin) {
+  const meta = await pageMeta(env, id);
+  if (!meta) return notFoundPage();
+  if (!unlocked(request, id, meta)) return unlockPage(id, false);
+  return viewerPage(id, origin, !!meta.p);
+}
+async function unlock(request, env, id) {
+  const meta = await pageMeta(env, id);
+  if (!meta) return notFoundPage();
+  if (!meta.p) return new Response(null, { status: 303, headers: { Location: `/p/${id}` } });
+  if (await limited(request, env, 'UNLOCK_LIMITER', 'unlock:' + id, 10)) return new Response('Too many attempts. Please wait a minute and try again.', { status: 429, headers: { ...PAGE_HEADERS, 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '60' } });
+  const length = Number(request.headers.get('Content-Length') || 0);
+  if (length > 2000) return unlockPage(id, true);
+  let pw = '';
+  try { const form = await request.formData(); pw = String(form.get('password') || '').slice(0, 64); } catch {}
+  if (!pw || !sameText(await pwHash(pw, meta.p.s), meta.p.d)) return unlockPage(id, true);
+  const maxAge = Math.max(60, Math.min(43200, Math.floor((meta.e - Date.now()) / 1000)));
+  return new Response(null, { status: 303, headers: { ...PAGE_HEADERS, Location: `/p/${id}`, 'Cache-Control': 'no-store',
+    'Set-Cookie': `dd_${id}=${meta.p.k}; Path=/p/${id}; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax` } });
+}
+function viewerPage(id, origin, locked) {
   const report = `mailto:${REPORT_EMAIL}?subject=${encodeURIComponent('Report a published page: ' + id)}&body=${encodeURIComponent('Page: ' + origin + '/p/' + id + '\n\nWhat is wrong with this page?\n')}`;
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Shared page</title><style>
 html,body{margin:0;height:100%;background:#fff}body{display:flex;flex-direction:column;font:12px/1.4 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -252,14 +316,16 @@ iframe{flex:1 1 auto;width:100%;border:0;display:block}</style></head><body>
 <div class="dd-bar" role="banner"><b>DEEPDELL HTML Publisher</b><span>User-uploaded page. Not created or checked by DEEPDELL.</span><span class="dd-sp"></span><a href="${report}">Report this page</a><a href="https://deepdell.com/html-publisher.html" target="_blank" rel="noopener">Publish your own</a></div>
 <iframe src="/p/${id}/raw" title="Shared page" sandbox="allow-scripts allow-popups allow-modals allow-downloads" referrerpolicy="no-referrer"></iframe>
 </body></html>`;
-  return new Response(html, { status: 200, headers: { ...PAGE_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300',
+  return new Response(html, { status: 200, headers: { ...PAGE_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': locked ? 'private, no-store' : 'public, max-age=300',
     'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" } });
 }
-async function rawPage(env, id) {
+async function rawPage(request, env, id) {
   if (!env.PAGES) return notFoundPage();
   const { value, metadata } = await env.PAGES.getWithMetadata('p:' + id, { type: 'text' });
   if (value === null || (metadata && metadata.e && metadata.e < Date.now())) return notFoundPage();
-  return new Response(value, { status: 200, headers: { ...PAGE_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, max-age=60',
+  if (metadata && metadata.p && !unlocked(request, id, metadata)) return new Response('<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Locked</title><p style="font-family:system-ui,sans-serif;padding:20px">This page is password protected. <a href="/p/' + id + '" target="_top">Enter the password</a>.</p>',
+    { status: 403, headers: { ...PAGE_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" } });
+  return new Response(value, { status: 200, headers: { ...PAGE_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': metadata && metadata.p ? 'private, no-store' : 'private, max-age=60',
     // Sandbox without allow-same-origin gives the page an opaque origin. connect-src and form-action
     // stop it sending data anywhere; frame-ancestors keeps it inside the viewer on this host.
     'Content-Security-Policy': "sandbox allow-scripts allow-popups allow-modals allow-downloads; default-src * data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'self'" } });
@@ -270,9 +336,10 @@ export default { async fetch(request,env){
   if(request.method==='OPTIONS')return response({ok:true},200,request);
   const pageMatch=url.pathname.match(/^\/p\/([^/]+)(\/raw)?\/?$/);
   if(pageMatch){
-    if(request.method!=='GET'&&request.method!=='HEAD')return new Response('Method not allowed.',{status:405});
     if(!PAGE_ID.test(pageMatch[1]))return notFoundPage();
-    return pageMatch[2]?rawPage(env,pageMatch[1]):viewerPage(pageMatch[1],url.origin);
+    if(request.method==='POST'&&!pageMatch[2])return unlock(request,env,pageMatch[1]);
+    if(request.method!=='GET'&&request.method!=='HEAD')return new Response('Method not allowed.',{status:405});
+    return pageMatch[2]?rawPage(request,env,pageMatch[1]):viewer(request,env,pageMatch[1],url.origin);
   }
   if(url.pathname==='/api/publish'){
     if(request.method!=='POST')return fail('Method not allowed.',405,request);

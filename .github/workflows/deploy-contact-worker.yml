@@ -127,3 +127,19 @@ jobs:
           curl -4 -sSI --max-time 20 "${API}/p/${PID}" | grep -qi '^x-robots-tag: noindex'
           curl -4 -fsS --max-time 20 -X DELETE "${API}/api/publish/${PID}" -H 'Origin: https://deepdell.com' -H "X-Delete-Token: ${TOKEN}" | jq -e '.deleted == true' >/dev/null
           echo "HTML Publisher checks passed."
+
+          echo "Checking password-protected pages..."
+          JAR="$(mktemp)"
+          PUB="$(curl -4 -fsS --http1.1 --max-time 30 -X POST "${API}/api/publish" \
+            -H 'Origin: https://deepdell.com' -H 'Content-Type: text/html; charset=utf-8' -H 'X-Expiry-Days: 1' -H 'X-Page-Password: qa-secret-123' \
+            --data-binary '<!doctype html><title>QA</title><p>locked check</p>')"
+          echo "$PUB" | jq -e '.ok == true and .protected == true' >/dev/null
+          PID="$(echo "$PUB" | jq -r '.id')"; TOKEN="$(echo "$PUB" | jq -r '.deleteToken')"
+          curl -4 -fsS --max-time 20 "${API}/p/${PID}" | grep -q 'This page is protected'
+          test "$(curl -4 -s -o /dev/null -w '%{http_code}' --max-time 20 "${API}/p/${PID}/raw")" = "403"
+          test "$(curl -4 -s -o /dev/null -w '%{http_code}' --max-time 20 -X POST --data-urlencode 'password=wrong-one' "${API}/p/${PID}")" = "401"
+          test "$(curl -4 -s -o /dev/null -w '%{http_code}' --max-time 20 -c "$JAR" -X POST --data-urlencode 'password=qa-secret-123' "${API}/p/${PID}")" = "303"
+          curl -4 -fsS --max-time 20 -b "$JAR" "${API}/p/${PID}/raw" | grep -q 'locked check'
+          curl -4 -fsS --max-time 20 -X DELETE "${API}/api/publish/${PID}" -H 'Origin: https://deepdell.com' -H "X-Delete-Token: ${TOKEN}" | jq -e '.deleted == true' >/dev/null
+          rm -f "$JAR"
+          echo "Password-protected page checks passed."

@@ -106,7 +106,8 @@ if not any(m.startswith('unsafe') for m in fails): ok('no eval, document.write o
 for f in HTML:
     for form in re.finditer(r'<form\b[^>]*>(.*?)</form>', read(f), flags=re.S):
         body = form.group(0)
-        if 'type="password"' in body: fail('password field in ' + f)
+        # The HTML Publisher lets an uploader set a password for their own page (not a sign-in form), so it is the one allowed exception.
+        if 'type="password"' in body and not (os.path.basename(f) == 'html-publisher.html' and 'name="pw" autocomplete="new-password"' in body): fail('password field in ' + f)
         action = re.search(r'action="([^"]+)"', body)
         if action and not action.group(1).startswith('https://'): fail('form posts to a non-HTTPS action in %s' % f)
         if re.search(r'<input[^>]+(email|name)', body) and not re.search(r'honeypot|hp_|botcheck|name="website"|aria-hidden="true"[^>]*tabindex="-1"|tabindex="-1"[^>]*aria-hidden', body + read('script.js')) and 'tl-field' not in body:
