@@ -42,6 +42,21 @@ jobs:
           set -euo pipefail
           printf '%s' "$WEB3FORMS_ACCESS_KEY" | npx --yes wrangler@4.168.0 secret put WEB3FORMS_ACCESS_KEY --name deepdell-contact
 
+      - name: Configure Turnstile Worker secrets (free-tools gate)
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY }}
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TURNSTILE_SITE_KEY}" ] || [ -z "${TURNSTILE_SECRET_KEY}" ]; then
+            echo "::warning::TURNSTILE_SITE_KEY / TURNSTILE_SECRET_KEY not set in GitHub secrets: the free-tools gate stays off."
+            exit 0
+          fi
+          printf '%s' "$TURNSTILE_SITE_KEY" | npx --yes wrangler@4.168.0 secret put TURNSTILE_SITE_KEY --name deepdell-contact
+          printf '%s' "$TURNSTILE_SECRET_KEY" | npx --yes wrangler@4.168.0 secret put TURNSTILE_SECRET_KEY --name deepdell-contact
+
       - name: Ensure HTML Publisher KV namespace
         shell: bash
         env:
@@ -92,9 +107,21 @@ jobs:
 
       - name: Verify live audit Worker endpoint
         shell: bash
+        env:
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
         run: |
           set -euo pipefail
           API="https://deepdell-contact.deepdell-api.workers.dev"
+          # While the free-tools gate is on, server tools need a signed pass. CI signs one with the same secret.
+          PASS=""
+          if [ -n "${TURNSTILE_SECRET_KEY:-}" ]; then
+            EXP=$(( $(date +%s) + 600 ))
+            KEYHEX="$(printf '%s' "${TURNSTILE_SECRET_KEY}:tool-pass" | openssl dgst -sha256 -hex | awk '{print $NF}')"
+            SIG="$(printf 'tool-pass:%s' "$EXP" | openssl dgst -sha256 -mac HMAC -macopt "hexkey:${KEYHEX}" -binary | base64 | tr '+/' '-_' | tr -d '=')"
+            PASS="${EXP}.${SIG}"
+            test "$(curl -4 -s -o /dev/null -w '%{http_code}' --max-time 30 -X POST "${API}/api/publish" -H 'Origin: https://deepdell.com' -H 'Content-Type: text/html' --data-binary '<p>x</p>')" = "401"
+            echo "Gate is on: requests without a pass are refused."
+          fi
           echo "Checking Worker endpoint..."
           CONFIG=""
           for attempt in 1 2 3 4 5 6; do
@@ -111,14 +138,14 @@ jobs:
           echo "Checking /api/audit..."
           AUDIT="$(curl -4 -fsS --http1.1 --max-time 90 -X POST "${API}/api/audit" \
             -H 'Content-Type: application/json' \
-            -H 'Origin: https://deepdell.com' \
+            -H 'Origin: https://deepdell.com' -H "X-Tool-Pass: ${PASS}" \
             --data '{"url":"https://deepdell.com"}')"
           echo "$AUDIT" | jq -e '.ok == true and .mode == "server" and (.results | length) == 25' >/dev/null
           echo "Live audit Worker endpoint checks passed."
 
           echo "Checking HTML Publisher (publish, view, delete)..."
           PUB="$(curl -4 -fsS --http1.1 --max-time 30 -X POST "${API}/api/publish" \
-            -H 'Origin: https://deepdell.com' -H 'Content-Type: text/html; charset=utf-8' -H 'X-Expiry-Days: 1' \
+            -H 'Origin: https://deepdell.com' -H 'Content-Type: text/html; charset=utf-8' -H 'X-Expiry-Days: 1' -H "X-Tool-Pass: ${PASS}" \
             --data-binary '<!doctype html><title>QA</title><p>deploy check</p>')"
           echo "$PUB" | jq -e '.ok == true' >/dev/null
           PID="$(echo "$PUB" | jq -r '.id')"; TOKEN="$(echo "$PUB" | jq -r '.deleteToken')"
@@ -131,7 +158,7 @@ jobs:
           echo "Checking password-protected pages..."
           JAR="$(mktemp)"
           PUB="$(curl -4 -fsS --http1.1 --max-time 30 -X POST "${API}/api/publish" \
-            -H 'Origin: https://deepdell.com' -H 'Content-Type: text/html; charset=utf-8' -H 'X-Expiry-Days: 1' -H 'X-Page-Password: qa-secret-123' \
+            -H 'Origin: https://deepdell.com' -H 'Content-Type: text/html; charset=utf-8' -H 'X-Expiry-Days: 1' -H 'X-Page-Password: qa-secret-123' -H "X-Tool-Pass: ${PASS}" \
             --data-binary '<!doctype html><title>QA</title><p>locked check</p>')"
           echo "$PUB" | jq -e '.ok == true and .protected == true' >/dev/null
           PID="$(echo "$PUB" | jq -r '.id')"; TOKEN="$(echo "$PUB" | jq -r '.deleteToken')"

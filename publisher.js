@@ -56,8 +56,9 @@
     msg(null); busy(true);
     try {
       const body = await file.arrayBuffer();
-      const r = await fetch(API + '/api/publish', { method: 'POST', headers: Object.assign({ 'Content-Type': 'text/html; charset=utf-8', 'X-Expiry-Days': form.elements.days.value }, pw ? { 'X-Page-Password': encodeURIComponent(pw) } : {}), body });
+      const r = await fetch(API + '/api/publish', { method: 'POST', headers: Object.assign({ 'Content-Type': 'text/html; charset=utf-8', 'X-Expiry-Days': form.elements.days.value, 'X-Tool-Pass': typeof window.deepdellToolPass === 'function' ? window.deepdellToolPass() : '' }, pw ? { 'X-Page-Password': encodeURIComponent(pw) } : {}), body });
       const j = await r.json().catch(() => ({}));
+      if (j.code === 'gate' && typeof window.deepdellOpenGate === 'function') { msg(null); window.deepdellOpenGate(); return; }
       if (!r.ok || !j.ok) { const code = j.code === 'pw_invalid' ? 'pw_length' : j.code; msg(code && $('[data-msg="' + code + '"]') ? code : 'error'); return; }
       const rec = { id: j.id, url: j.url, expires: j.expires, token: j.deleteToken, name: file.name, locked: !!j.protected };
       store([rec].concat(load()));

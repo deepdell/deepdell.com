@@ -337,6 +337,59 @@ def publisher():
     t = open(fp, encoding='utf-8').read()
     open(fp, 'w', encoding='utf-8').write(t.replace('</head>', PUBLISH_CSS + '</head>', 1))
 
+
+# ───────────────────────── free-tools gate ─────────────────────────
+# One email + Cloudflare Turnstile check per browser unlocks every tool for 30 days (gate.js, worker /api/tool-access).
+# The block is injected between markers into each tool page, including the hand-written ones, so rerunning is safe.
+GATE_PAGES = ['utm-builder', 'ad-calculator', 'profit-calculator', 'seo-preview', 'discount-calculator', 'ai-files-generator',
+              'schema-generator', 'qr-generator', 'arcade', 'html-publisher', 'agentic-check', 'commerce-calculator', 'game']
+GATE_HTML = ('<!-- tool-gate --><style>'
+    '.gt-lock,.gt-lock body{overflow:hidden}'
+    '.gt{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:16px}'
+    '.gt[hidden]{display:none}'
+    '.gt-backdrop{position:absolute;inset:0;background:rgba(1,10,24,.8);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}'
+    '.gt-card{position:relative;width:100%;max-width:460px;max-height:calc(100dvh - 32px);overflow:auto;padding:34px 30px 28px;border:1px solid rgba(32,243,251,.38);border-radius:10px;background:linear-gradient(160deg,#071a33,#021028);box-shadow:0 40px 90px -30px rgba(0,0,0,.8),0 0 60px -20px rgba(32,243,251,.35)}'
+    '.gt-kicker{color:#24e4f2;font:700 11px/1 "DM Mono",ui-monospace,monospace;letter-spacing:.2em}'
+    '.gt-card h2{margin:12px 0 10px;font-size:clamp(24px,5vw,30px);line-height:1.15}'
+    '.gt-lead{margin:0 0 20px;color:#9eb0c5;font-size:15px;line-height:1.6}'
+    '.gt-form{display:grid;gap:14px}'
+    '.gt-field{display:grid;gap:6px;color:#c7d6e4;font-size:13px;font-weight:600}'
+    '.gt-field input{min-height:46px;padding:10px 12px;border:1px solid rgba(137,249,253,.3);border-radius:6px;background:#041226;color:#fff;font:inherit;font-size:15px;font-weight:400}'
+    '.gt-field input:focus{outline:2px solid #24e4f2;outline-offset:2px}'
+    '.gt-check{display:flex;align-items:flex-start;gap:10px;color:#9eb0c5;font-size:13px;line-height:1.55}'
+    '.gt-check input{width:20px;height:20px;margin-top:1px;flex:0 0 auto}'
+    '.gt-hp{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;opacity:0!important;pointer-events:none!important}'
+    '.gt-captcha{min-height:65px}'
+    '.gt-msg{margin:0;padding:10px 12px;border-radius:6px;background:rgba(255,99,99,.1);border:1px solid rgba(255,120,120,.4);color:#ffb4b4;font-size:13px}'
+    '.gt-submit{width:100%;min-height:48px;justify-content:center;color:#011434!important;font-weight:700}.gt-submit span{color:#011434!important}.gt-submit:disabled{opacity:.7}'
+    '.gt-fine{margin:0;color:#7189a4;font-size:12px;line-height:1.55}.gt-fine a{color:#24e4f2}'
+    '</style>'
+    '<div class="gt" data-gate hidden role="dialog" aria-modal="true" aria-labelledby="gt-title"><div class="gt-backdrop"></div><div class="gt-card">'
+    '<div class="gt-kicker">FREE ACCESS</div><h2 id="gt-title">Unlock all free tools</h2>'
+    '<p class="gt-lead">Enter your email and confirm you are human. You only do this once: every DEEPDELL tool then stays open in this browser for 30 days.</p>'
+    '<form class="gt-form" novalidate><label class="gt-field"><span>Email</span><input type="email" name="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="you@company.com" required></label>'
+    '<input class="gt-hp" type="text" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">'
+    '<label class="gt-check"><input type="checkbox" name="news"><span>Also send me news and special offers. I can unsubscribe at any time.</span></label>'
+    '<div class="gt-captcha" data-captcha></div>'
+    '<p class="gt-msg" data-gmsg="invalid" role="alert" hidden>Please enter a valid email address.</p>'
+    '<p class="gt-msg" data-gmsg="captcha" role="alert" hidden>Please complete the human check.</p>'
+    '<p class="gt-msg" data-gmsg="rate" role="alert" hidden>Too many attempts. Please wait a minute and try again.</p>'
+    '<p class="gt-msg" data-gmsg="error" role="alert" hidden>Something went wrong. Please try again.</p>'
+    '<button class="btn primary gt-submit" type="submit"><span class="b1">Unlock free tools</span><span class="b2" hidden>Checking…</span></button>'
+    '<p class="gt-fine">We use your email to give you access. We only send news and offers if you tick the box. <a href="privacy.html">Privacy details</a></p>'
+    '</form></div></div><!-- /tool-gate -->')
+
+
+def add_gate():
+    for slug in GATE_PAGES:
+        fp = os.path.join(ROOT, slug + '.html')
+        t = open(fp, encoding='utf-8').read()
+        t = re.sub(r'<!-- tool-gate -->.*?<!-- /tool-gate -->', '', t, flags=re.S)
+        t = re.sub(r'<script src="gate\.js\?v=[0-9a-z]+"></script>', '', t)
+        t = t.replace('<script src="script.js?v=%s"></script>' % VER, GATE_HTML + '<script src="script.js?v=%s"></script><script src="gate.js?v=%s"></script>' % (VER, VER), 1)
+        assert 'data-gate' in t, slug
+        open(fp, 'w', encoding='utf-8').write(t)
+
 # ───────────────────────── hub ─────────────────────────
 TOOLS_MKT = [('M01 / TRACKING', 'UTM Link Builder', 'Add campaign tracking to any link so analytics shows exactly where each visitor came from.', 'utm-builder.html'),
              ('M02 / ADVERTISING', 'Ad Performance Calculator', 'Work out ROAS, cost per order and break-even to see if your ads really make money.', 'ad-calculator.html'),
@@ -373,5 +426,5 @@ def hub():
 
 
 if __name__ == '__main__':
-    hub(); utm(); ad(); profit(); seo(); discount(); aifiles(); schema(); qr(); arcade(); publisher()
+    hub(); utm(); ad(); profit(); seo(); discount(); aifiles(); schema(); qr(); arcade(); publisher(); add_gate()
     print('tool pages written: hub + 8 tools + arcade + publisher')

@@ -26,7 +26,7 @@ function response(body, status = 200, request) {
       'Content-Type': 'application/json; charset=utf-8',
       'Access-Control-Allow-Origin': requestOrigin(request || new Request('https://deepdell.com')),
       'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Accept, X-Expiry-Days, X-Delete-Token, X-Page-Password',
+      'Access-Control-Allow-Headers': 'Content-Type, Accept, X-Expiry-Days, X-Delete-Token, X-Page-Password, X-Tool-Pass',
       'Vary': 'Origin',
       'Cache-Control': 'no-store'
     }
@@ -130,6 +130,7 @@ function validJson(text){try{JSON.parse(text);return true}catch{return false}}
 async function audit(request,body,env){
   if(!originAllowed(request))return fail('Origin not allowed.',403,request);
   if(await limited(request,env,'AUDIT_LIMITER','audit',6))return fail('Too many audit requests. Please wait a minute and try again.',429,request);
+  if(!(await passValid(request,env)))return gateFail(request);
   let u;try{u=validPublicUrl(body.url)}catch(e){return fail(e.message,400,request)}
   const base=`${u.protocol}//${u.host}`;
   const home=await fetchPublic(u.href,HOME_TIMEOUT);
@@ -210,6 +211,7 @@ async function publish(request, env) {
   if (!originAllowed(request)) return fail('Origin not allowed.', 403, request, 'origin');
   if (!env.PAGES) return fail('Publishing is not configured.', 503, request, 'unavailable');
   if (await limited(request, env, 'PUBLISH_LIMITER', 'publish', 5)) return fail('Too many uploads. Please wait a minute and try again.', 429, request, 'rate');
+  if (!(await passValid(request, env))) return gateFail(request);
   const days = Number(request.headers.get('X-Expiry-Days') || 7);
   if (!PUBLISH_DAYS.has(days)) return fail('Choose 1, 7 or 30 days.', 400, request, 'expiry');
   const length = Number(request.headers.get('Content-Length') || 0);
@@ -331,6 +333,60 @@ async function rawPage(request, env, id) {
     'Content-Security-Policy': "sandbox allow-scripts allow-popups allow-modals allow-downloads; default-src * data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'self'" } });
 }
 
+/* ───────── Free-tools access gate ─────────
+   Visitors confirm they are human (Cloudflare Turnstile) and leave an email once; the lead is emailed to
+   DEEPDELL through Web3Forms and the browser gets a signed 30-day pass. The gate is only on when both
+   TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY are set, so the tools keep working until the keys exist.
+   Server-side tools (audit, publish) require a valid pass while the gate is on. */
+const PASS_DAYS = 30;
+const gateOn = (env) => !!(env && env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY);
+async function passKey(env) {
+  const raw = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(env.TURNSTILE_SECRET_KEY + ':tool-pass'));
+  return crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+}
+async function signPass(env, exp) {
+  const sig = await crypto.subtle.sign('HMAC', await passKey(env), new TextEncoder().encode('tool-pass:' + exp));
+  return `${exp}.${b64url(new Uint8Array(sig))}`;
+}
+async function passValid(request, env) {
+  if (!gateOn(env)) return true;
+  const token = request.headers.get('X-Tool-Pass') || '';
+  const m = token.match(/^(\d{10})\.([A-Za-z0-9_-]{43})$/);
+  if (!m || Number(m[1]) * 1000 < Date.now()) return false;
+  return sameText(await signPass(env, m[1]), token);
+}
+const gateFail = (request) => fail('Please unlock the free tools first.', 401, request, 'gate');
+async function toolAccess(request, env) {
+  if (!originAllowed(request)) return fail('Origin not allowed.', 403, request, 'origin');
+  if (!gateOn(env)) return fail('Access check is not configured.', 503, request, 'unavailable');
+  if (await limited(request, env, 'TOOL_LIMITER', 'tool', 10)) return fail('Too many attempts. Please wait a minute and try again.', 429, request, 'rate');
+  if (Number(request.headers.get('Content-Length') || 0) > 6000) return fail('Request is too large.', 413, request, 'error');
+  let body; try { body = await request.json(); } catch { return fail('Invalid request.', 400, request, 'error'); }
+  const email = clean(body.email, 254);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail('Please enter a valid email address.', 400, request, 'invalid');
+  if (clean(body.botcheck, 200)) return fail('Submission rejected.', 400, request, 'error');
+  const token = clean(body.token, 4000);
+  if (!token) return fail('Please complete the human check.', 400, request, 'captcha');
+  const form = new FormData();
+  form.append('secret', env.TURNSTILE_SECRET_KEY); form.append('response', token);
+  const ip = request.headers.get('CF-Connecting-IP'); if (ip) form.append('remoteip', ip);
+  let verdict = {};
+  try { verdict = await (await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form })).json(); } catch {}
+  const host = String(verdict.hostname || '').toLowerCase();
+  if (!verdict.success || !['deepdell.com', 'www.deepdell.com'].includes(host)) return fail('The human check failed. Please try again.', 400, request, 'captcha');
+  const news = body.news === true;
+  const tool = clean(body.tool, 120).replace(/[^\w./-]/g, '');
+  if (env.WEB3FORMS_ACCESS_KEY) {
+    try {
+      await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ access_key: env.WEB3FORMS_ACCESS_KEY, subject: 'DEEPDELL Free Tools Lead', from_name: 'DEEPDELL Website', email,
+          tool, news_and_offers: news ? 'Yes, opted in' : 'No', message: `Free tools unlocked from ${tool || 'a tool page'}. News and offers: ${news ? 'opted in' : 'not opted in'}.`, botcheck: '' }) });
+    } catch {}
+  }
+  const exp = Math.floor(Date.now() / 1000) + PASS_DAYS * 86400;
+  return response({ ok: true, pass: await signPass(env, exp), exp }, 200, request);
+}
+
 export default { async fetch(request,env){
   const url=new URL(request.url);
   if(request.method==='OPTIONS')return response({ok:true},200,request);
@@ -340,6 +396,10 @@ export default { async fetch(request,env){
     if(request.method==='POST'&&!pageMatch[2])return unlock(request,env,pageMatch[1]);
     if(request.method!=='GET'&&request.method!=='HEAD')return new Response('Method not allowed.',{status:405});
     return pageMatch[2]?rawPage(request,env,pageMatch[1]):viewer(request,env,pageMatch[1],url.origin);
+  }
+  if(url.pathname==='/api/tool-access'){
+    if(request.method!=='POST')return fail('Method not allowed.',405,request);
+    return toolAccess(request,env);
   }
   if(url.pathname==='/api/publish'){
     if(request.method!=='POST')return fail('Method not allowed.',405,request);
@@ -352,7 +412,7 @@ export default { async fetch(request,env){
   }
   if(url.pathname==='/api/config'){
     if(!originAllowed(request))return fail('Origin not allowed.',403,request);
-    return response({ok:true,auditAvailable:true,publishAvailable:!!env.PAGES,formProvider:'web3forms',contactAvailable:!!env.WEB3FORMS_ACCESS_KEY,web3formsAccessKey:env.WEB3FORMS_ACCESS_KEY||''},200,request);
+    return response({ok:true,auditAvailable:true,publishAvailable:!!env.PAGES,gateAvailable:gateOn(env),turnstileSiteKey:gateOn(env)?env.TURNSTILE_SITE_KEY:'',formProvider:'web3forms',contactAvailable:!!env.WEB3FORMS_ACCESS_KEY,web3formsAccessKey:env.WEB3FORMS_ACCESS_KEY||''},200,request);
   }
   if(url.pathname==='/api/audit'){
     if(request.method==='POST'){

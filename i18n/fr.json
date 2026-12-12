@@ -1327,5 +1327,19 @@
  "Leave empty for an open link. With a password (6 to 64 characters), visitors must enter it to see the page. It cannot be recovered, so keep a copy.": "Laissez vide pour un lien ouvert. Avec un mot de passe (6 à 64 caractères), les visiteurs doivent le saisir pour voir la page. Il ne peut pas être récupéré : gardez-en une copie.",
  "The password must be 6 to 64 characters, or leave it empty.": "Le mot de passe doit comporter de 6 à 64 caractères, ou laissez le champ vide.",
  "Password protected. Send the password separately from the link.": "Protégée par mot de passe. Envoyez le mot de passe séparément du lien.",
- "Add a password if only certain people should see the page.": "Ajoutez un mot de passe si seules certaines personnes doivent voir la page."
+ "Add a password if only certain people should see the page.": "Ajoutez un mot de passe si seules certaines personnes doivent voir la page.",
+ "FREE ACCESS": "ACCÈS GRATUIT",
+ "Unlock all free tools": "Débloquez tous les outils gratuits",
+ "Enter your email and confirm you are human. You only do this once: every DEEPDELL tool then stays open in this browser for 30 days.": "Saisissez votre e-mail et confirmez que vous êtes humain. Vous ne le faites qu’une fois : tous les outils DEEPDELL restent ensuite ouverts dans ce navigateur pendant 30 jours.",
+ "Also send me news and special offers. I can unsubscribe at any time.": "Envoyez-moi aussi les actualités et offres spéciales. Je peux me désabonner à tout moment.",
+ "Please enter a valid email address.": "Veuillez saisir une adresse e-mail valide.",
+ "Please complete the human check.": "Veuillez effectuer la vérification humaine.",
+ "Too many attempts. Please wait a minute and try again.": "Trop de tentatives. Patientez une minute puis réessayez.",
+ "Something went wrong. Please try again.": "Une erreur s’est produite. Veuillez réessayer.",
+ "Unlock free tools": "Débloquer les outils gratuits",
+ "Checking…": "Vérification…",
+ "We use your email to give you access. We only send news and offers if you tick the box.": "Nous utilisons votre e-mail pour vous donner accès. Nous n’envoyons des actualités et offres que si vous cochez la case.",
+ "Free tools access": "Accès aux outils gratuits",
+ "To use our free tools, we ask once for your email address and a human check from Cloudflare Turnstile, which Cloudflare runs to stop automated abuse. Your email and the tool you opened are delivered to us by email through Web3Forms. We only send news and offers if you tick the box. Your browser keeps an access pass for 30 days. You can ask us to delete your details at any time by contacting us.": "Pour utiliser nos outils gratuits, nous demandons une seule fois votre adresse e-mail et une vérification humaine Cloudflare Turnstile, que Cloudflare effectue pour empêcher les abus automatisés. Votre e-mail et l’outil ouvert nous sont transmis par e-mail via Web3Forms. Nous n’envoyons des actualités et offres que si vous cochez la case. Votre navigateur conserve un pass d’accès pendant 30 jours. Vous pouvez nous demander de supprimer vos données à tout moment en nous contactant.",
+ "X-Tool-Pass": "X-Tool-Pass"
 }

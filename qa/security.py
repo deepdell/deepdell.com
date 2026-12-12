@@ -55,7 +55,7 @@ if cards: [fail('private digital card file inside the website tree: ' + f) for f
 else: ok('no private digital cards in the published tree')
 
 # 3. external hosts: scripts and styles must come from an allow-list
-ALLOW_SCRIPT = {'www.googletagmanager.com', 'analytics.ahrefs.com', 'cdnjs.cloudflare.com'}
+ALLOW_SCRIPT = {'www.googletagmanager.com', 'analytics.ahrefs.com', 'cdnjs.cloudflare.com', 'challenges.cloudflare.com'}  # challenges: Turnstile human check (loaded by gate.js)
 ALLOW_STYLE = {'fonts.googleapis.com', 'fonts.gstatic.com'}
 ext = set()
 for f in HTML:

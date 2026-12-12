@@ -1333,5 +1333,19 @@
  "Leave empty for an open link. With a password (6 to 64 characters), visitors must enter it to see the page. It cannot be recovered, so keep a copy.": "اتركها فارغة لرابط مفتوح. عند تعيين كلمة مرور (من 6 إلى 64 حرفًا) يجب على الزوار إدخالها لرؤية الصفحة. لا يمكن استعادتها، لذا احتفظ بنسخة منها.",
  "The password must be 6 to 64 characters, or leave it empty.": "يجب أن تتكون كلمة المرور من 6 إلى 64 حرفًا، أو اترك الحقل فارغًا.",
  "Password protected. Send the password separately from the link.": "محمية بكلمة مرور. أرسل كلمة المرور بشكل منفصل عن الرابط.",
- "Add a password if only certain people should see the page.": "أضف كلمة مرور إذا كان يجب أن يرى الصفحة أشخاص محددون فقط."
+ "Add a password if only certain people should see the page.": "أضف كلمة مرور إذا كان يجب أن يرى الصفحة أشخاص محددون فقط.",
+ "FREE ACCESS": "وصول مجاني",
+ "Unlock all free tools": "افتح جميع الأدوات المجانية",
+ "Enter your email and confirm you are human. You only do this once: every DEEPDELL tool then stays open in this browser for 30 days.": "أدخل بريدك الإلكتروني وأكّد أنك إنسان. تفعل ذلك مرة واحدة فقط: بعدها تبقى جميع أدوات DEEPDELL مفتوحة في هذا المتصفح لمدة 30 يومًا.",
+ "Also send me news and special offers. I can unsubscribe at any time.": "أرسلوا لي أيضًا الأخبار والعروض الخاصة. يمكنني إلغاء الاشتراك في أي وقت.",
+ "Please enter a valid email address.": "يرجى إدخال بريد إلكتروني صالح.",
+ "Please complete the human check.": "يرجى إكمال التحقق من أنك إنسان.",
+ "Too many attempts. Please wait a minute and try again.": "محاولات كثيرة. يرجى الانتظار دقيقة والمحاولة مرة أخرى.",
+ "Something went wrong. Please try again.": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
+ "Unlock free tools": "افتح الأدوات المجانية",
+ "Checking…": "جارٍ التحقق…",
+ "We use your email to give you access. We only send news and offers if you tick the box.": "نستخدم بريدك الإلكتروني لمنحك الوصول. لا نرسل الأخبار والعروض إلا إذا حددت المربع.",
+ "Free tools access": "الوصول إلى الأدوات المجانية",
+ "To use our free tools, we ask once for your email address and a human check from Cloudflare Turnstile, which Cloudflare runs to stop automated abuse. Your email and the tool you opened are delivered to us by email through Web3Forms. We only send news and offers if you tick the box. Your browser keeps an access pass for 30 days. You can ask us to delete your details at any time by contacting us.": "لاستخدام أدواتنا المجانية، نطلب مرة واحدة بريدك الإلكتروني وتحققًا بشريًا من Cloudflare Turnstile، تجريه Cloudflare لمنع إساءة الاستخدام الآلية. يصلنا بريدك الإلكتروني والأداة التي فتحتها عبر البريد الإلكتروني من خلال Web3Forms. لا نرسل الأخبار والعروض إلا إذا حددت المربع. يحتفظ متصفحك بتصريح وصول لمدة 30 يومًا. يمكنك طلب حذف بياناتك في أي وقت بالتواصل معنا.",
+ "X-Tool-Pass": "X-Tool-Pass"
 }

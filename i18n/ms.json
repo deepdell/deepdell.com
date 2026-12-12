@@ -1326,5 +1326,19 @@
  "Leave empty for an open link. With a password (6 to 64 characters), visitors must enter it to see the page. It cannot be recovered, so keep a copy.": "Biarkan kosong untuk pautan terbuka. Dengan kata laluan (6 hingga 64 aksara), pelawat mesti memasukkannya untuk melihat halaman. Ia tidak boleh dipulihkan, jadi simpan salinannya.",
  "The password must be 6 to 64 characters, or leave it empty.": "Kata laluan mesti 6 hingga 64 aksara, atau biarkan kosong.",
  "Password protected. Send the password separately from the link.": "Dilindungi kata laluan. Hantar kata laluan berasingan daripada pautan.",
- "Add a password if only certain people should see the page.": "Tambah kata laluan jika hanya orang tertentu yang patut melihat halaman itu."
+ "Add a password if only certain people should see the page.": "Tambah kata laluan jika hanya orang tertentu yang patut melihat halaman itu.",
+ "FREE ACCESS": "AKSES PERCUMA",
+ "Unlock all free tools": "Buka semua alat percuma",
+ "Enter your email and confirm you are human. You only do this once: every DEEPDELL tool then stays open in this browser for 30 days.": "Masukkan e-mel anda dan sahkan anda manusia. Anda hanya perlu melakukannya sekali: selepas itu, semua alat DEEPDELL kekal terbuka dalam pelayar ini selama 30 hari.",
+ "Also send me news and special offers. I can unsubscribe at any time.": "Hantar juga berita dan tawaran istimewa kepada saya. Saya boleh berhenti melanggan pada bila-bila masa.",
+ "Please enter a valid email address.": "Sila masukkan alamat e-mel yang sah.",
+ "Please complete the human check.": "Sila lengkapkan semakan manusia.",
+ "Too many attempts. Please wait a minute and try again.": "Terlalu banyak cubaan. Sila tunggu seminit dan cuba lagi.",
+ "Something went wrong. Please try again.": "Sesuatu tidak kena. Sila cuba lagi.",
+ "Unlock free tools": "Buka alat percuma",
+ "Checking…": "Sedang menyemak…",
+ "We use your email to give you access. We only send news and offers if you tick the box.": "Kami menggunakan e-mel anda untuk memberi akses. Kami hanya menghantar berita dan tawaran jika anda menandakan kotak.",
+ "Free tools access": "Akses alat percuma",
+ "To use our free tools, we ask once for your email address and a human check from Cloudflare Turnstile, which Cloudflare runs to stop automated abuse. Your email and the tool you opened are delivered to us by email through Web3Forms. We only send news and offers if you tick the box. Your browser keeps an access pass for 30 days. You can ask us to delete your details at any time by contacting us.": "Untuk menggunakan alat percuma kami, kami meminta alamat e-mel anda sekali sahaja dan semakan manusia Cloudflare Turnstile, yang dijalankan oleh Cloudflare untuk menghalang penyalahgunaan automatik. E-mel anda dan alat yang anda buka dihantar kepada kami melalui e-mel menerusi Web3Forms. Kami hanya menghantar berita dan tawaran jika anda menandakan kotak. Pelayar anda menyimpan pas akses selama 30 hari. Anda boleh meminta kami memadam butiran anda pada bila-bila masa dengan menghubungi kami.",
+ "X-Tool-Pass": "X-Tool-Pass"
 }

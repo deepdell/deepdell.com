@@ -33,6 +33,11 @@ name = "UNLOCK_LIMITER"
 namespace_id = "1004"
 simple = { limit = 10, period = 60 }
 
+[[ratelimits]]
+name = "TOOL_LIMITER"
+namespace_id = "1005"
+simple = { limit = 10, period = 60 }
+
 # HTML Publisher storage. Pages expire on their own (KV expirationTtl).
 # The deploy workflow creates the "deepdell-html-pages" namespace if needed and fills in this id.
 [[kv_namespaces]]
