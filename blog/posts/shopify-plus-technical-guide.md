@@ -64,7 +64,7 @@ Metafields attach custom data to products, customers, orders and other resources
 
 ## Multi-market and multi-store setups
 
-Shopify Plus supports selling in several countries and, for some businesses, running separate stores. Markets can handle currencies, languages, domains and pricing within one store. Separate stores add isolation but double the operational work for products, themes and apps, so choose them only for real business reasons, such as different legal entities or very different catalogues.
+Shopify Plus supports selling in several countries and, for some businesses, running separate stores. Markets can handle currencies, languages, domains and pricing within one store. Separate stores add isolation but double the operational work for products, themes and apps, so choose them only for real business reasons, such as different legal entities or very different catalogues. For trade customers, see [Shopify B2B and wholesale](/shopify-b2b-wholesale.html).
 
 ## Theme or headless?
 

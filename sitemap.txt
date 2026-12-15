@@ -214,7 +214,13 @@ https://deepdell.com/it/virtual-stores.html
 https://deepdell.com/ar/virtual-stores.html
 https://deepdell.com/ms/virtual-stores.html
 https://deepdell.com/id/virtual-stores.html
+https://deepdell.com/magento-to-shopify-migration.html
+https://deepdell.com/shopify-b2b-wholesale.html
+https://deepdell.com/payment-gateway-integration.html
+https://deepdell.com/erp-integration.html
 https://deepdell.com/blog/
+https://deepdell.com/blog/gcc-payment-gateways-guide.html
+https://deepdell.com/blog/magento-to-shopify-migration-checklist.html
 https://deepdell.com/blog/agentic-ai-systems-for-ecommerce.html
 https://deepdell.com/blog/ecommerce-technology-services-guide.html
 https://deepdell.com/blog/shopify-plus-technical-guide.html

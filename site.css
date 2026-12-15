@@ -2120,3 +2120,5 @@ html[dir="rtl"] .ar-hud,html[dir="rtl"] .ar-stage{direction:ltr}
   .deepdell-consent-copy p{display:none}
   .deepdell-consent-actions{margin-top:0}
 }
+.svc-links{display:flex;flex-wrap:wrap;gap:12px 28px;margin:28px 0 0}
+.svc-links .text-link{padding:12px 0}

@@ -6,8 +6,9 @@ dynamic : text inside JavaScript string literals (script.js and inline page scri
           translated at runtime by script.js for content the scripts create
 """
 import re, json, glob, html, os
+from gen_services import EN_ONLY
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PAGES = sorted(p for p in glob.glob(os.path.join(ROOT, '*.html')))
+PAGES = sorted(p for p in glob.glob(os.path.join(ROOT, '*.html')) if os.path.basename(p) not in EN_ONLY)
 ATTRS = ('title', 'alt', 'aria-label', 'placeholder')
 META = ('description', 'og:title', 'og:description', 'og:image:alt', 'twitter:title', 'twitter:description')
 SKIP = {'DEEPDELL', '→', '↗', '·', '/', '|', '—', '-', '+', '×', '©'}

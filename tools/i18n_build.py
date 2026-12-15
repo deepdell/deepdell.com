@@ -8,7 +8,8 @@ English pages at the repository root are the source of truth. Each language fold
 (/fr/, /ar/, ...) is generated output: do not edit it by hand, edit i18n/<lang>.json
 and re-run this script. Missing translations fall back to English.
 """
-import re, json, glob, html, os, shutil
+import re, json, glob, html, os, shutil, hashlib, datetime
+from gen_services import EN_ONLY  # English-only pages: in the sitemap, never translated
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = 'https://deepdell.com'
@@ -26,10 +27,10 @@ TARGETS = [c for c in LANGS if c != 'en']
 LANG_CURRENCY = {'fr': 'EUR', 'de': 'EUR', 'es': 'EUR', 'it': 'EUR', 'ar': 'AED', 'ms': 'MYR', 'id': 'IDR'}  # default price currency per language
 HREFLANG = {'ms': 'ms-MY'}  # region-targeted versions; others are language-only
 REGION = {'ms': {'locale': 'ms-MY', 'currency': 'MYR'}}  # number and currency formatting in tools
-PAGES = sorted(os.path.basename(p) for p in glob.glob(os.path.join(ROOT, '*.html')) if not p.endswith('404.html'))
+PAGES = sorted(os.path.basename(p) for p in glob.glob(os.path.join(ROOT, '*.html')) if not p.endswith('404.html') and os.path.basename(p) not in EN_ONLY)
 ATTRS = ('title', 'alt', 'aria-label', 'placeholder')
 META = ('description', 'og:title', 'og:description', 'og:image:alt', 'twitter:title', 'twitter:description')
-VER = '20261128g'
+VER = '20261215a'
 
 
 def page_url(lang, page):
@@ -95,7 +96,7 @@ def translate_jsonld(src, tr, lang, page):
         def walk(o):
             if isinstance(o, dict):
                 for k, v in list(o.items()):
-                    if k in ('name', 'description', 'serviceType', 'slogan') and isinstance(v, str):
+                    if k in ('name', 'description', 'serviceType', 'slogan', 'text') and isinstance(v, str):
                         o[k] = tr(v) or v
                     elif k in ('serviceType', 'knowsAbout') and isinstance(v, list):
                         o[k] = [tr(x) or x if isinstance(x, str) else x for x in v]
@@ -150,6 +151,8 @@ def localise_paths(src, lang):
             return f'{attr}="/{lang}/"'
         if url.startswith('/'):
             base = url.split('?')[0].split('#')[0]
+            if base.startswith('/blog/') or base.lstrip('/') in EN_ONLY:
+                return m.group(0)  # English-only content has no translated copy
             if base.endswith('.html') and os.path.exists(os.path.join(ROOT, base.lstrip('/'))):
                 return f'{attr}="/{lang}{url}"'
             return m.group(0)
@@ -238,13 +241,29 @@ def runtime_js(lang, d, dynamic):
             + f'window.DD_I18N={json.dumps(table, ensure_ascii=False, separators=(",", ":"))};\n')
 
 
+def lastmods():
+    """Real last-change dates: a page's date moves only when its title, description or main content changes."""
+    path = os.path.join(ROOT, 'tools', 'lastmod.json')
+    old = json.load(open(path, encoding='utf-8')) if os.path.exists(path) else {}
+    new = {}
+    for page in PAGES + EN_ONLY:
+        s = open(os.path.join(ROOT, page), encoding='utf-8').read()
+        parts = [re.search(p, s, re.S) for p in (r'<title>.*?</title>', r'<meta name="description"[^>]*>', r'<main.*?</main>')]
+        digest = hashlib.sha256(''.join(m.group(0) for m in parts if m).encode()).hexdigest()[:16]
+        same = old.get(page, {}).get('hash') == digest
+        new[page] = {'hash': digest, 'date': old[page]['date'] if same else datetime.date.today().isoformat()}
+    json.dump(new, open(path, 'w', encoding='utf-8'), indent=1)
+    return {k: v['date'] for k, v in new.items()}
+
+
 def sitemap():
-    rows = []
+    rows, mod = [], lastmods()
     for page in PAGES:
         alts = ''.join(f'<xhtml:link rel="alternate" hreflang="{HREFLANG.get(c, c)}" href="{page_url(c, page)}"/>' for c in LANGS)
         alts += f'<xhtml:link rel="alternate" hreflang="x-default" href="{page_url("en", page)}"/>'
         for c in LANGS:
-            rows.append(f'  <url><loc>{page_url(c, page)}</loc><lastmod>2026-11-26</lastmod>{alts}</url>')
+            rows.append(f'  <url><loc>{page_url(c, page)}</loc><lastmod>{mod[page]}</lastmod>{alts}</url>')
+    rows += [f'  <url><loc>{SITE}/{p}</loc><lastmod>{mod[p]}</lastmod></url>' for p in EN_ONLY]
     bp = os.path.join(ROOT, 'blog', 'posts.json')
     if os.path.exists(bp):  # English-only blog: index plus one URL per post
         posts = json.load(open(bp, encoding='utf-8'))
@@ -254,7 +273,7 @@ def sitemap():
            'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + '\n'.join(rows) + '\n</urlset>\n')
     open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write(xml)
     open(os.path.join(ROOT, 'sitemap.txt'), 'w', encoding='utf-8').write(
-        '\n'.join([page_url(c, p) for p in PAGES for c in LANGS] + (['https://deepdell.com/blog/'] + [p['url'] for p in posts] if os.path.exists(bp) else [])) + '\n')
+        '\n'.join([page_url(c, p) for p in PAGES for c in LANGS] + [f'{SITE}/{p}' for p in EN_ONLY] + (['https://deepdell.com/blog/'] + [p['url'] for p in posts] if os.path.exists(bp) else [])) + '\n')
 
 
 def main():

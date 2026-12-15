@@ -1,5 +1,21 @@
 [
  {
+  "slug": "gcc-payment-gateways-guide",
+  "url": "https://deepdell.com/blog/gcc-payment-gateways-guide.html",
+  "title": "GCC Payment Gateways: A Guide for Online Stores",
+  "date": "2026-12-15",
+  "updated": "2026-12-15",
+  "category": "Payments"
+ },
+ {
+  "slug": "magento-to-shopify-migration-checklist",
+  "url": "https://deepdell.com/blog/magento-to-shopify-migration-checklist.html",
+  "title": "Magento to Shopify Migration Checklist: 30 Key Steps",
+  "date": "2026-12-15",
+  "updated": "2026-12-15",
+  "category": "Shopify"
+ },
+ {
   "slug": "agentic-ai-systems-for-ecommerce",
   "url": "https://deepdell.com/blog/agentic-ai-systems-for-ecommerce.html",
   "title": "Agentic AI Systems for E-commerce: How to Build Safely",
