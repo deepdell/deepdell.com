@@ -52,8 +52,8 @@
   "date": "2026-12-15"
  },
  "index.html": {
-  "hash": "3f5538461691f071",
-  "date": "2026-12-15"
+  "hash": "36eaa588d84ab1e0",
+  "date": "2026-12-16"
  },
  "industries.html": {
   "hash": "c719835abef21dd6",
@@ -84,12 +84,12 @@
   "date": "2026-12-15"
  },
  "services.html": {
-  "hash": "8f34164dc321ce8d",
-  "date": "2026-12-15"
+  "hash": "ac48c283c9397bff",
+  "date": "2026-12-16"
  },
  "shopify-plus.html": {
-  "hash": "1d9df8e4259d4b82",
-  "date": "2026-12-15"
+  "hash": "bf6ff373981cbd4f",
+  "date": "2026-12-16"
  },
  "support.html": {
   "hash": "a347cab138cc9266",
@@ -108,19 +108,19 @@
   "date": "2026-12-15"
  },
  "magento-to-shopify-migration.html": {
-  "hash": "8fc56019add88e25",
-  "date": "2026-12-15"
+  "hash": "47db96e5e910e451",
+  "date": "2026-12-16"
  },
  "shopify-b2b-wholesale.html": {
-  "hash": "96e665624f634f93",
-  "date": "2026-12-15"
+  "hash": "12ebe11dd19c3232",
+  "date": "2026-12-16"
  },
  "payment-gateway-integration.html": {
-  "hash": "60e10be37f630fc4",
-  "date": "2026-12-15"
+  "hash": "b02c2d9d81e91486",
+  "date": "2026-12-16"
  },
  "erp-integration.html": {
-  "hash": "7dee01212e53bce6",
-  "date": "2026-12-15"
+  "hash": "051dc53042850704",
+  "date": "2026-12-16"
  }
 }

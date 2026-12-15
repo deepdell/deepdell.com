@@ -169,6 +169,9 @@ PAGES = [
         links=[('/automation.html', 'Dashboards and automation'), ('/shopify-b2b-wholesale.html', 'Shopify B2B and wholesale')],
         cta=('Are your store and ERP telling different stories?', 'Tell us which systems you use and where the numbers disagree. We will outline the fix.')),
 ]
+# Career record supplied by the owner. Keep it anonymous: no personal, employer or client names.
+# The same block is in index.html, services.html and shopify-plus.html; change all four together.
+EXPERIENCE = '<section class="section-pad"><div class="section-kicker">EXPERIENCE</div><div class="section-heading"><h2>The experience behind the work</h2><p>The career record of DEEPDELL\'s lead consultant, built with agencies and online brands.</p></div><div class="page-grid g4"><article class="page-card"><h3>10+ years</h3><p>Hands-on work in e-commerce development, operations and growth.</p></article><article class="page-card"><h3>35+ payment gateways</h3><p>Integrated for online stores in different countries and currencies.</p></article><article class="page-card"><h3>24+ store migrations</h3><p>Online stores moved to a new platform.</p></article><article class="page-card"><h3>11 countries</h3><p>E-commerce work across the UK, USA, Canada, five EU countries, the UAE, Pakistan and Japan.</p></article></div><p class="plan-note">Industries include sports equipment and motorcycle gear. Projects are led by a PMP-certified project manager.</p></section>'
 EN_ONLY = [p['slug'] + '.html' for p in PAGES]
 
 
@@ -196,7 +199,7 @@ def build(p):
             '<section class="section-pad"><div class="section-kicker">QUESTIONS</div><div class="section-heading"><h2>Common questions</h2></div><div class="page-grid">%s</div>'
             '<p class="svc-links">%s</p><div class="cta-strip"><div><h2>%s</h2><p>%s</p></div><a class="btn primary" href="contact.html">Start a project <span class="cta-arrow" aria-hidden="true"></span></a></div></section></main>'
             % (e(p['crumb']), e(p['h1'][0]), e(p['h1'][1]), e(p['lead']), ''.join(map(grid, p['sections'])), table(p['table']),
-               ''.join(map(grid, p.get('more', []))), faq, links, e(p['cta'][0]), e(p['cta'][1])))
+               ''.join(map(grid, p.get('more', []))) + EXPERIENCE, faq, links, e(p['cta'][0]), e(p['cta'][1])))
     svc = {"@context": "https://schema.org", "@type": "Service", "name": p['crumb'], "serviceType": p['crumb'], "url": url, "description": p['desc'],
            "provider": {"@type": "Organization", "@id": SITE + "/#organization", "name": "DEEPDELL", "url": SITE + "/"}}
     bc = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [

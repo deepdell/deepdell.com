@@ -4,6 +4,10 @@
 
 DEEPDELL is a digital engineering company focused on high-performance digital commerce, Shopify Plus engineering, AI agents, agentic automation, systems integration, data and business intelligence, and custom software.
 
+## Experience
+
+Career record of DEEPDELL's lead consultant: 10+ years in e-commerce, 35+ payment gateways integrated, 24+ store migrations, work across 11 countries, PMP-certified project management.
+
 ## Primary capabilities
 
 - Shopify Plus engineering: enterprise storefronts, Markets, B2B, multi-store architecture, custom themes, Liquid, headless commerce, checkout extensions, APIs and GraphQL.

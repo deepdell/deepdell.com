@@ -396,6 +396,7 @@ const page=path.split('/').pop()||'';document.querySelectorAll('.nav a').forEach
   /* when to show it on its own: once per visit, never on tool or form pages, never after a sign-up or a recent dismissal */
   const path=location.pathname.replace(/\/+$/,'');
   const recently=(+ls.get(K_NO)||0)>Date.now()-DAYS*864e5;
+  if(matchMedia('(max-width:820px)').matches)return; // phones and small tablets: opens only from the footer link (no intrusive interstitial)
   if(SKIP.test(path)||ls.get(K_DONE)||recently||ss.get(K_SES))return;
   const t0=Date.now();let armed=true;
   const calm=()=>!isOpen&&!doc.getElementById('deepdell-consent')&&!/^(INPUT|TEXTAREA|SELECT)$/.test((doc.activeElement||{}).tagName||'');
