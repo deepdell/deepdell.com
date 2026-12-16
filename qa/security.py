@@ -25,9 +25,25 @@ def read(f):
     try: return open(f, encoding='utf-8', errors='ignore').read()
     except Exception: return ''
 
-HTML = files('*.html', '*/*.html')
-CODE = files('*.js', 'worker/*.js', 'blog/*.js', 'assets/*.js')
-ALL_TEXT = HTML + CODE + files('*.toml', '*.json', '*.md', '*.txt', '*.xml', '.github/workflows/*.yml')
+def repository_files():
+    """Enumerate tracked-style source/config files recursively, including hidden AI/CI folders."""
+    found = []
+    for root, dirs, names in os.walk('.'):
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS and not (root == '.' and d == '.git')]
+        for name in names:
+            path = os.path.join(root, name).replace('\\\\', '/')
+            if path.startswith('./'):
+                path = path[2:]
+            found.append(path)
+    return sorted(found)
+
+REPO_FILES = repository_files()
+TEXT_EXTENSIONS = {'.html', '.htm', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx',
+                   '.py', '.sh', '.bash', '.yml', '.yaml', '.toml', '.json',
+                   '.md', '.txt', '.xml', '.ini', '.cfg', '.conf', '.env'}
+HTML = [f for f in REPO_FILES if os.path.splitext(f)[1].lower() in {'.html', '.htm'}]
+CODE = [f for f in REPO_FILES if os.path.splitext(f)[1].lower() in {'.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.py', '.sh', '.bash'}]
+ALL_TEXT = [f for f in REPO_FILES if os.path.splitext(f)[1].lower() in TEXT_EXTENSIONS or os.path.basename(f) in {'Dockerfile', 'Makefile', 'Procfile'}]
 
 # 1. secrets
 SECRETS = [(r'AKIA[0-9A-Z]{16}', 'AWS access key'), (r'-----BEGIN (RSA |EC |OPENSSH |)PRIVATE KEY-----', 'private key'),
@@ -136,7 +152,7 @@ if os.path.exists('CNAME'): ok('CNAME present')
 for f in HTML:
     t = read(f)
     if '<meta name="referrer"' not in t and f != '404.html': warn('no referrer policy meta in ' + f)
-for wf in files('.github/workflows/*.yml'):
+for wf in [f for f in REPO_FILES if f.startswith('.github/workflows/') and f.endswith(('.yml', '.yaml'))]:
     t = read(wf)
     if re.search(r'pull_request_target', t): fail('%s uses pull_request_target (privilege escalation risk)' % wf)
     if re.search(r'(?m)^permissions:', t) is None: warn('%s has no explicit permissions block' % wf)
@@ -144,7 +160,7 @@ for wf in files('.github/workflows/*.yml'):
         if not re.fullmatch(r'[0-9a-f]{40}', m.group(2)) and not m.group(1).startswith('actions/'): warn('%s: action %s is not pinned to a commit' % (wf, m.group(1)))
 
 # 9. dependencies
-for pkg in files('package.json', 'qa/package.json'):
+for pkg in [f for f in REPO_FILES if os.path.basename(f) == 'package.json']:
     if os.path.exists(os.path.join(os.path.dirname(pkg) or '.', 'package-lock.json')):
         r = subprocess.run(['npm', 'audit', '--audit-level=high', '--omit=dev'], cwd=os.path.dirname(pkg) or '.', capture_output=True, text=True)
         (ok if r.returncode == 0 else fail)('npm audit %s' % pkg)
