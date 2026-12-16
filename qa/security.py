@@ -106,7 +106,7 @@ if js_url: [fail('javascript: URL in ' + f) for f in js_url]
 SINK = re.compile(r'(\beval\s*\(|new Function\s*\(|document\.write\s*\(|\.insertAdjacentHTML\s*\(|\.outerHTML\s*=|setTimeout\s*\(\s*["\'`])')
 for f in CODE + HTML:
     # Playwright's page.evaluate() is an intentional test API, not an application eval sink.
-    if f.startswith('qa/'):
+    if f == 'qa/production.spec.js':
         continue
     t = read(f)
     for m in SINK.finditer(t): fail('unsafe JS sink in %s: %s' % (f, m.group(0).strip()))
