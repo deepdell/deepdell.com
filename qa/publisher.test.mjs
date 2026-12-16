@@ -62,7 +62,7 @@ ok(j.ok && /^\d{10}\.[A-Za-z0-9_-]{43}$/.test(j.pass) && leads.length === 1 && l
 r = await post('<p>x</p>', {}, genv); ok(r.status === 401, 'gate on: publish without a pass refused');
 r = await post('<p>x</p>', { 'X-Tool-Pass': j.pass }, genv); ok(r.status === 200, 'gate on: publish with a pass works');
 r = await post('<p>x</p>', { 'X-Tool-Pass': j.pass.replace(/.$/, c => c === 'A' ? 'B' : 'A') }, genv); ok(r.status === 401, 'gate on: tampered pass refused');
-const cfg = await (await W.fetch(new Request(H + '/api/config', { headers: O }), {})).json(); ok(cfg.gateAvailable === false, 'gate stays off without Turnstile keys');
+const cfg = await (await W.fetch(new Request(H + '/api/config', { headers: O }), genv)).json(); ok(cfg.gateAvailable === true, 'gate is reported as enabled when configured'); ok(cfg.contactAvailable === true && !Object.hasOwn(cfg, 'web3formsAccessKey'), 'public config exposes provider availability, never the Web3Forms access key');
 globalThis.fetch = real;
 console.log(failed ? `\n${failed} publisher test(s) FAILED` : '\nall publisher tests passed');
 process.exit(failed ? 1 : 0);
