@@ -416,7 +416,7 @@ export default { async fetch(request,env){
   }
   if(url.pathname==='/api/config'){
     if(!originAllowed(request))return fail('Origin not allowed.',403,request);
-    return response({ok:true,auditAvailable:true,publishAvailable:!!env.PAGES,gateAvailable:gateOn(env),turnstileSiteKey:gateOn(env)?env.TURNSTILE_SITE_KEY:'',formProvider:'web3forms',contactAvailable:!!env.WEB3FORMS_ACCESS_KEY,web3formsAccessKey:env.WEB3FORMS_ACCESS_KEY||''},200,request);
+    return response({ok:true,auditAvailable:true,publishAvailable:!!env.PAGES,gateAvailable:gateOn(env),turnstileSiteKey:gateOn(env)?env.TURNSTILE_SITE_KEY:'',formProvider:'web3forms',contactAvailable:!!env.WEB3FORMS_ACCESS_KEY},200,request);
   }
   if(url.pathname==='/api/audit'){
     if(request.method==='POST'){
