@@ -149,8 +149,8 @@ test('Agentic Check reaches and executes the production audit Worker', async ({ 
   expect(result.config.auditAvailable).toBe(true);
   expect(result.config.formProvider).toBe('web3forms');
   expect(result.config.contactAvailable).toBe(true);
-  expect(typeof result.config.web3formsAccessKey).toBe('string');
-  expect(result.config.web3formsAccessKey.length).toBeGreaterThan(10);
+  expect(result.config.contactAvailable).toBe(true);
+  expect(Object.hasOwn(result.config, 'web3formsAccessKey')).toBe(false);
   expect(result.audit.ok).toBe(true);
   expect(result.audit.mode).toBe('server');
   expect(result.audit.results).toHaveLength(25);
