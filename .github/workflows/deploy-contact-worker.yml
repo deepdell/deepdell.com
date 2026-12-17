@@ -11,6 +11,8 @@ on:
 
 jobs:
   deploy:
+    # Waits for approval: the "production" environment has required reviewers (repo Settings > Environments).
+    environment: production
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
