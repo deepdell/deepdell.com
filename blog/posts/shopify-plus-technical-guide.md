@@ -1,5 +1,5 @@
 ---
-title: "Shopify Plus Technical Guide for Developers and Teams"
+title: "Shopify Plus Technical Guide for Teams"
 description: "How a Shopify Plus store is built: checkout extensibility, Functions, APIs, webhooks, headless options, data and safe release practice."
 date: 2026-11-28
 category: Shopify

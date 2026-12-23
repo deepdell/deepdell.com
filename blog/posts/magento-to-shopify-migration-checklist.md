@@ -1,5 +1,5 @@
 ---
-title: "Magento to Shopify Migration Checklist: 30 Key Steps"
+title: "Magento to Shopify Migration Checklist: 30 Steps"
 description: "A practical Magento to Shopify migration checklist covering data, URL redirects, integrations, testing, launch day and the first month after."
 date: 2026-12-15
 category: Shopify

@@ -100,7 +100,7 @@ def ad():
              + '<p class="tl-note">ROAS is revenue divided by ad spend. Break-even ROAS is the minimum you need to cover product costs.</p></div>')
     main = '<main>' + hero('Ad Performance Calculator', 'Do your ads', 'really make money?', 'Enter your ad spend and results to see ROAS, cost per order and the break-even point for your margin.') \
         + '<section class="section-pad"><div class="tool" data-tool="ad">' + card(left, right, 'Your numbers') + '</div>' + cta() + '</section></main>'
-    page('ad-calculator', 'Ad Performance Calculator: ROAS, CPA and Break-even | DEEPDELL',
+    page('ad-calculator', 'Ad Calculator: ROAS, CPA and Break-even | DEEPDELL',
          'Free ad calculator. Work out ROAS, break-even ROAS, cost per order, click-through rate, cost per click and profit after ad spend.', 'Ad Performance Calculator', main, 'Ad Performance Calculator')
 
 
@@ -174,7 +174,7 @@ def discount():
              + '<p class="tl-note">This assumes your costs stay the same and the extra sales come from the discount.</p></div>')
     main = '<main>' + hero('Discount Calculator', 'Is your discount', 'worth it?', 'Enter your margin and discount to see how many extra sales you need just to earn the same profit.') \
         + '<section class="section-pad"><div class="tool" data-tool="discount">' + card(left, right, 'Your numbers') + '</div>' + cta() + '</section></main>'
-    page('discount-calculator', 'Discount Calculator: How Much Extra Sales Do You Need? | DEEPDELL',
+    page('discount-calculator', 'Discount Calculator: Extra Sales You Need | DEEPDELL',
          'Free discount calculator for online stores. See your new margin and how much extra sales volume a promotion needs to keep the same profit.', 'Discount Calculator', main, 'Discount Calculator')
 
 
@@ -192,7 +192,7 @@ def aifiles():
              + '<p class="tl-note">Upload both files to the root of your website, for example yourwebsite.com/llms.txt.</p></div>')
     main = '<main>' + hero('AI & Search Files Generator', 'Help AI and search', 'understand your site.', 'Create an llms.txt file and a robots.txt file for your website, ready to copy or download.') \
         + '<section class="section-pad"><div class="tool" data-tool="ai">' + card(left, right, 'Your website') + '</div>' + cta() + '</section></main>'
-    page('ai-files-generator', 'AI & Search Files Generator: llms.txt and robots.txt | DEEPDELL',
+    page('ai-files-generator', 'AI & Search Files Generator: llms.txt, robots.txt | DEEPDELL',
          'Free generator for llms.txt and robots.txt. Help AI assistants and search engines understand your website. Runs in your browser.', 'AI & Search Files Generator', main, 'AI & Search Files Generator')
 
 
@@ -263,7 +263,7 @@ def arcade():
             % (badge('rookie', 'Rookie Seller', 100) + badge('merchant', 'Merchant', 400) + badge('scaleup', 'Scale-up', 900) + badge('unicorn', 'Unicorn', 1800)))
     main = '<main>' + hero('Cart Dash', 'Catch the orders,', 'dodge the bugs.', 'A quick arcade break. Play the daily run, build a streak and share your score. Takes about a minute.') \
         + '<section class="section-pad"><div class="ar-wrap">' + game + side + '</div>' + cta() + '</section></main>'
-    page_js('arcade', 'Cart Dash: Free Daily Arcade Game for E-commerce People | DEEPDELL',
+    page_js('arcade', 'Cart Dash: Free Daily Arcade Game for E-commerce | DEEPDELL',
             'Play Cart Dash, a quick browser arcade game. Catch orders, dodge refunds and bugs, keep a daily streak and share your score. Free, no sign-up.', 'Cart Dash', main, 'Cart Dash',
             '<script src="arcade.js?v=%s"></script>' % VER)
 
@@ -330,7 +330,7 @@ def publisher():
              '<li>Every page shows a small bar saying it was uploaded by a user, with a link to report it.</li></ul>')
     main = '<main>' + hero('HTML Publisher', 'Publish an HTML page', 'with a private link.', 'Upload one HTML file and get a random, unlisted link to share for 1, 7 or 30 days. Free, no sign-up.') \
         + '<section class="section-pad"><div class="tool" data-publisher><div class="tool-grid"><form class="tool-card" novalidate autocomplete="off">' + left + '</form><div class="tool-card tool-result">' + right + '</div></div></div>' + cta() + '</section></main>'
-    page_js('html-publisher', 'HTML Publisher: Share an HTML Page with a Private Link | DEEPDELL',
+    page_js('html-publisher', 'HTML Publisher: Share a Page with a Private Link | DEEPDELL',
             'Upload an HTML file and get a private, unlisted link to share for 1, 7 or 30 days. Up to 2 MB, sandboxed and not indexed. Free, no sign-up.',
             'HTML Publisher', main, 'HTML Publisher', '<script src="publisher.js?v=%s"></script>' % VER)
     fp = os.path.join(ROOT, 'html-publisher.html')

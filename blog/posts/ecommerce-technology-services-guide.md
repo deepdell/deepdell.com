@@ -1,5 +1,5 @@
 ---
-title: "E-commerce Technology Services: The Complete Guide"
+title: "E-commerce Technology Services: Complete Guide"
 description: "Everything an online brand needs from a digital engineering partner: Shopify Plus, AI agents, automation, data, integrations and support."
 date: 2026-11-28
 category: Services

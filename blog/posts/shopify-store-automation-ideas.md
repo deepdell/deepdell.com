@@ -1,5 +1,5 @@
 ---
-title: "Shopify Store Automation: 7 Tasks to Automate First"
+title: "Shopify Automation: 7 Tasks to Automate First"
 description: "Seven repetitive Shopify tasks worth automating first, from order alerts to reporting, and how to decide what is worth building."
 date: 2026-11-28
 category: Automation

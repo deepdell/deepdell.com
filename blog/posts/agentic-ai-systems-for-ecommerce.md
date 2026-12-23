@@ -1,5 +1,5 @@
 ---
-title: "Agentic AI Systems for E-commerce: How to Build Safely"
+title: "Agentic AI for E-commerce: How to Build Safely"
 description: "How AI agents work in online stores: use cases, architecture, tools, guardrails, human approval and how to test them before launch."
 date: 2026-11-28
 category: AI

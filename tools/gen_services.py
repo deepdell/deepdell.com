@@ -134,7 +134,7 @@ PAGES = [
         cta=('Losing orders at the payment step?', 'Tell us your platform, countries and current gateway. We will suggest the most practical fix.')),
     dict(
         slug='erp-integration', crumb='ERP Integration',
-        title='Shopify ERP Integration Services: Odoo, SAP & More | DEEPDELL',
+        title='Shopify ERP Integration: Odoo, SAP & More | DEEPDELL',
         desc='Shopify ERP integration for orders, stock, prices, customers and invoices. Reliable two-way sync with error handling, alerts and daily reconciliation.',
         h1=('Shopify ERP integration', 'your team can trust.'),
         lead='We connect Shopify with your ERP so orders, stock, prices and invoices agree, and someone is told the moment they do not.',
