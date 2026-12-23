@@ -147,7 +147,7 @@ def support():
 <div class="cta-strip"><div><h2>Not sure what you need?</h2><p>Book a free discovery call and we will point you to the right option.</p></div><a class="btn primary" href="pricing.html">See pricing <span class="cta-arrow" aria-hidden="true"></span></a></div></section></main>''' % (
         ''.join(card(*w) for w in ways), ''.join(card(*c) for c in CATALOG))
     title = 'E-commerce Technical Support & Operations | DEEPDELL'
-    desc = 'Consultation, technical support and custom utilities for every part of e-commerce operations: stores, marketplaces, ads, CRM, payments, reporting and automation.'
+    desc = 'Consultation, technical support and custom utilities for e-commerce operations: stores, marketplaces, ads, CRM, payments, reporting and automation.'
     url = SITE + '/support.html'
     svc_ld = {"@context": "https://schema.org", "@type": "Service", "name": "E-commerce Technical Support & Operations", "url": url,
               "serviceType": "E-commerce consultation, technical support and custom utilities", "provider": {"@id": SITE + "/#organization"}, "description": desc}

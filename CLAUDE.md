@@ -25,4 +25,5 @@ Digital visiting cards for executives and referral/affiliate partners are privat
 - Brand: dark navy, cyan `#24e4f2` accent, Manrope text, DM Mono labels, plain English, no specific client project names, no invented statistics or testimonials.
 - Every visible string lives in the HTML so the translation pipeline picks it up. Add translations for new strings in all 7 languages.
 - Bump the asset version (`?v=...`) whenever `script.js`, `site.css` or other shared assets change.
-- Regenerate, never hand-edit generated files: `tools/gen_pages.py`, `tools/gen_tools.py`, `tools/gen_blog.py`, `tools/i18n_build.py`.
+- Regenerate, never hand-edit generated files: `tools/gen_pages.py`, `tools/gen_tools.py`, `tools/gen_services.py`, `tools/gen_blog.py`, `tools/gen_og.py` (per-page share images, run after the others), `tools/i18n_build.py`.
+- Every page needs its own title, description and share image. Keep titles under about 60 characters and descriptions between 110 and 160.

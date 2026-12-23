@@ -139,7 +139,7 @@ def seo():
              '<p class="tl-note">Search engines may show a different title or description than the one you write.</p>')
     main = '<main>' + hero('SEO & Social Preview', 'See your page', 'before Google does.', 'Type your title and description to preview the Google result and the social share card, with live length guidance.') \
         + '<section class="section-pad"><div class="tool" data-tool="seo">' + card(left, right, 'Your page') + '</div>' + cta() + '</section></main>'
-    page('seo-preview', 'SEO & Social Preview: Google Snippet and Share Card Checker | DEEPDELL',
+    page('seo-preview', 'SEO & Social Preview: Snippet Checker | DEEPDELL',
          'Free SEO preview tool. See how your title and description look in Google and on social media, with live length checks.', 'SEO & Social Preview', main, 'SEO & Social Preview')
 
 
@@ -215,7 +215,7 @@ def schema():
              '<pre class="tl-code"><code data-out="code"></code></pre><p class="tl-note">Paste it into the page head or body, then test it with Google\'s Rich Results Test before publishing.</p></div>')
     main = '<main>' + hero('Schema Markup Generator', 'Create structured data', 'for search engines.', 'Generate JSON-LD for products, FAQs and your organization so search engines can show richer results.') \
         + '<section class="section-pad"><div class="tool" data-tool="schema">' + card(left, right, 'Markup details') + '</div>' + cta() + '</section></main>'
-    page('schema-generator', 'Schema Markup Generator: Product, FAQ and Organization JSON-LD | DEEPDELL',
+    page('schema-generator', 'Schema Markup Generator for JSON-LD | DEEPDELL',
          'Free schema markup generator. Create Product, FAQ and Organization structured data (JSON-LD) to copy into your website.', 'Schema Markup Generator', main, 'Schema Markup Generator')
 
 
@@ -419,7 +419,7 @@ def hub():
             + '<section class="section-pad"><div class="cta-strip"><div><h2>Need a tool built for your own process?</h2><p>We build custom utilities and dashboards around your exact workflow.</p></div>'
               '<a class="btn primary" href="support.html">See custom utilities <span class="cta-arrow" aria-hidden="true"></span></a></div></section></main>')
     url = SITE + '/tools.html'
-    desc = 'Free calculators and generators for e-commerce and digital marketing: UTM builder, ad ROAS calculator, profit calculator, SEO preview and more. No sign-up needed.'
+    desc = 'Free calculators and generators for e-commerce and digital marketing: UTM builder, ROAS and profit calculators, SEO preview, schema generator and more.'
     ld = {"@context": "https://schema.org", "@type": "CollectionPage", "name": "Free E-commerce & Marketing Tools", "url": url, "description": desc, "publisher": {"@id": SITE + "/#organization"}}
     out = page_from_template('Free E-commerce & Marketing Tools | DEEPDELL', desc, url, main, [ld, breadcrumb('Free Tools')])
     open(os.path.join(ROOT, 'tools.html'), 'w', encoding='utf-8').write(out)
